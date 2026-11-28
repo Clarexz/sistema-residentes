@@ -97,6 +97,13 @@ public:
     Result<int64_t> registrar(const Sesion& s, const Evaluacion& e) override;
 };
 
+class MySqlBusqueda : public IBusquedaService, BaseMySql {  // RF-14
+public:
+    using BaseMySql::BaseMySql;
+    Result<std::vector<ResultadoBusqueda>> buscar(const Sesion& s,
+                                                  const std::string& texto) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);

@@ -107,5 +107,6 @@ TEST_F(MySqlPrueba, CambiarContrasenaPropia) {
 }
 
 TEST_F(MySqlPrueba, ServiciosPendientesRespondenNoImplementado) {
-    EXPECT_EQ(b->busqueda->buscar(admin(), "ana").codigo, codigo::kNoImplementado);
+    EXPECT_EQ(b->reportes->generar(admin(), TipoReporte::Alumnos, "").codigo,
+              codigo::kNoImplementado);
 }

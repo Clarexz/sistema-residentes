@@ -49,7 +49,7 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 ## Backend real (`modo=mysql`)
 - Ya funcionan: inicio de sesión, usuarios, estudiantes, asesores, proyectos, Banco de Proyectos,
   residencias con asignación de asesores, etapas y fechas, documentos y evaluaciones (RF-01 a
-  RF-13, RF-15, RF-16, RF-19). Búsqueda y reportes responden
+  RF-16, RF-19), incluida la búsqueda global (RF-14). Reportes responde
   `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
