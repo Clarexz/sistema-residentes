@@ -65,6 +65,9 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
   y calculan con `comun/seguimiento.h`; la lista se pagina en memoria (decenas de residencias por
   periodo, no miles).
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
+- `db/demostracion/datos.sql` (opcional, solo para presentar) carga los mismos datos y usuarios de
+  prueba del mock. `DemostracionPrueba` compara los dos backends: si cambias los datos del mock,
+  cambia ese archivo en el mismo PR.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
   comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la
   huella y responde `archivo` si el documento cambió fuera del sistema (RNF-11).
