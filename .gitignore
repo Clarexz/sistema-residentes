@@ -16,3 +16,6 @@ documentos/
 
 # Configuración personal de Claude Code
 .claude/settings.local.json
+
+# Instalador: binarios de terceros (vc_redist.x64.exe)
+installer/terceros/
