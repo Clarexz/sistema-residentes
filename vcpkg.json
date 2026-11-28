@@ -1,0 +1,13 @@
+{
+  "name": "sistema-residentes",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "gtest"
+  ],
+  "features": {
+    "mysql": {
+      "description": "Conexión real a MySQL (fase 1)",
+      "dependencies": [ "mysql-connector-cpp", "openssl" ]
+    }
+  }
+}
