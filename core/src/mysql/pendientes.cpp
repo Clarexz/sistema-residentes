@@ -14,14 +14,6 @@ Result<T> pendiente() {
 using std::string;
 using std::vector;
 
-struct AsesoresPendiente : IAsesorService {
-    Result<Pagina<Asesor>> buscar(const Sesion&, const Filtro&) override {
-        return pendiente<Pagina<Asesor>>();
-    }
-    Result<Asesor> obtener(const Sesion&, int64_t) override { return pendiente<Asesor>(); }
-    Result<int64_t> guardar(const Sesion&, const Asesor&) override { return pendiente<int64_t>(); }
-};
-
 struct ProyectosPendiente : IProyectoService {
     Result<Pagina<Proyecto>> buscar(const Sesion&, const Filtro&, bool) override {
         return pendiente<Pagina<Proyecto>>();
@@ -104,7 +96,7 @@ std::shared_ptr<Backend> crearBackendMySql(std::shared_ptr<Conexion> c) {
     b->auth = std::make_unique<MySqlAuth>(c);
     b->usuarios = std::make_unique<MySqlUsuarios>(c);
     b->alumnos = std::make_unique<MySqlAlumnos>(c);
-    b->asesores = std::make_unique<AsesoresPendiente>();
+    b->asesores = std::make_unique<MySqlAsesores>(c);
     b->proyectos = std::make_unique<ProyectosPendiente>();
     b->residencias = std::make_unique<ResidenciasPendiente>();
     b->documentos = std::make_unique<DocumentosPendiente>();

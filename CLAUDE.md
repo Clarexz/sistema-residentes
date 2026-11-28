@@ -47,7 +47,8 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
   la versión más reciente cambia de estado.
 
 ## Backend real (`modo=mysql`)
-- Ya funcionan: inicio de sesión, usuarios y estudiantes (RF-01 a RF-03). Los demás servicios responden
+- Ya funcionan: inicio de sesión, usuarios, estudiantes y asesores (RF-01 a RF-03, RF-05 sin
+  la asignación, que llega con residencias). Los demás servicios responden
   `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 
