@@ -17,7 +17,21 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   - Compilar:   `cmake --build --preset windows-debug`
   - Pruebas:    `ctest --preset windows-debug`
 - Linux, solo backend y pruebas: `cmake --preset linux-core && cmake --build --preset linux-core && ctest --preset linux-core`
+  (para los MySql*: `sudo apt install libgtest-dev libmysqlcppconn-dev libssl-dev mysql-server`).
+- vcpkg usa el triplet `x64-windows-static-md`: la API jdbc de Connector/C++ solo existe estática.
+- Pruebas de MySql*: usan la base `sr_test` (ver `db/README.md`) y leen la conexión de
+  `SR_TEST_MYSQL_USUARIO` (sr_app) y `SR_TEST_MYSQL_CONTRASENA`; sin conexión se saltan.
 - Base local: aplicar `db/migraciones/*.sql` en orden y luego `db/semillas/*.sql` con `mysql`.
+
+## Verificación en Windows (la corre Said)
+El backend se desarrolla y prueba en Linux; Windows lo verifica Said en su PC. Después de cada PR
+de backend que toque `vcpkg.json`, `CMakePresets.json` o `core/CMakeLists.txt`:
+1. `cmake --preset windows-debug`: debe terminar con `Servicios MySql*: sí`. La primera vez vcpkg
+   compila `mysql-connector-cpp[jdbc]` con el triplet `x64-windows-static-md` (tarda).
+2. `cmake --build --preset windows-debug`: sin errores de enlace (`LNK2019`/`LNK2038`).
+3. `ctest --preset windows-debug`: todo en verde. Con `sr_test` creada (ver `db/README.md`) y
+   `SR_TEST_MYSQL_CONTRASENA` definida, las pruebas `MySqlPrueba.*` corren en vez de saltarse.
+Si algo falla, abre un issue con la salida completa del paso que falló.
 
 ## Backend simulado (`modo=mock`)
 - `sr::crearBackend(Config{})` regresa los 10 servicios en memoria con datos de ejemplo; se pierden al cerrar.
@@ -31,6 +45,11 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - Estados (RF-13): `Entregado` lo pone la carga; luego `EnRevision`, `ConCorrecciones` (exige
   observaciones) o `Completado` (final). Las correcciones se entregan como versión nueva, y solo
   la versión más reciente cambia de estado.
+
+## Backend real (`modo=mysql`)
+- Ya funcionan: inicio de sesión y usuarios (RF-01, RF-02). Los demás servicios responden
+  `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
+- Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 
 ## Reglas
 - Mensajes al usuario en español. Errores como `Result`, sin excepciones hacia `app/`.

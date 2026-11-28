@@ -24,6 +24,41 @@ else()
     target_compile_options(sr_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-# Cuando se agregue la implementación MySQL (fase 1):
-#   find_package(unofficial-mysql-connector-cpp CONFIG REQUIRED)
-#   target_link_libraries(sr_core PRIVATE unofficial::mysql-connector-cpp::connector)
+# --- Servicios MySql* ---------------------------------------------------------
+# Windows: Connector/C++ 9.x de vcpkg con la API jdbc (solo existe estática, por eso el
+# triplet x64-windows-static-md). Linux: libmysqlcppconn-dev y libssl-dev del sistema.
+option(SR_CON_MYSQL "Compilar los servicios MySql* (requiere Connector/C++ jdbc y OpenSSL)" ON)
+
+if(SR_CON_MYSQL)
+    find_package(OpenSSL QUIET)
+    find_package(unofficial-mysql-connector-cpp CONFIG QUIET)
+    if(TARGET unofficial::mysql-connector-cpp::connector-jdbc)
+        set(SR_CONECTOR unofficial::mysql-connector-cpp::connector-jdbc)
+    else()
+        find_path(SR_CONECTOR_INCLUDE mysql_driver.h)
+        find_library(SR_CONECTOR_LIB mysqlcppconn)
+        if(SR_CONECTOR_INCLUDE AND SR_CONECTOR_LIB)
+            set(SR_CONECTOR ${SR_CONECTOR_LIB})
+            target_include_directories(sr_core PRIVATE ${SR_CONECTOR_INCLUDE})
+        endif()
+    endif()
+
+    if(SR_CONECTOR AND OpenSSL_FOUND)
+        target_sources(sr_core PRIVATE
+            src/mysql/conexion.cpp
+            src/mysql/contrasena.cpp
+            src/mysql/mysql_usuarios.cpp
+            src/mysql/pendientes.cpp
+        )
+        target_link_libraries(sr_core PUBLIC ${SR_CONECTOR} OpenSSL::Crypto)
+        target_compile_definitions(sr_core PUBLIC SR_CON_MYSQL=1)
+        message(STATUS "Servicios MySql*: sí (${SR_CONECTOR})")
+    elseif(WIN32)
+        message(FATAL_ERROR "No se encontró Connector/C++ con la API jdbc. Revisa vcpkg.json y "
+                            "que el preset use el triplet x64-windows-static-md.")
+    else()
+        set(SR_CON_MYSQL OFF CACHE BOOL "" FORCE)
+        message(WARNING "No se encontró Connector/C++ u OpenSSL: se compila solo el mock. "
+                        "En Ubuntu: sudo apt install libmysqlcppconn-dev libssl-dev")
+    endif()
+endif()

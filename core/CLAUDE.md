@@ -11,6 +11,9 @@
   con `std::filesystem::path(std::string)` (en Windows rompe acentos y ñ).
 - Toda función pública valida el permiso con `permitido(sesion.rol, Accion::...)` antes de tocar datos
   y regresa `codigo::kNoAutorizado` si no lo tiene.
+- Todo acceso a la base va dentro de `mysql::protegido<T>(...)` (`src/mysql/conexion.h`), que
+  convierte las excepciones del conector en `Result` (duplicado, sin conexión, datos inválidos...).
+- Lee todas las columnas de un `ResultSet` antes de ejecutar otra consulta en la misma conexión.
 - Las excepciones del conector se atrapan dentro del servicio y se convierten en `Result::error`
   con un mensaje en español para el usuario.
 
@@ -22,4 +25,5 @@
 ## Pruebas
 - Cada servicio nuevo llega con su prueba en `tests/` (GoogleTest).
 - Las pruebas del mock no necesitan MySQL; las de `MySql*` usan la base `sr_test`
-  y se saltan (`GTEST_SKIP`) si no hay conexión.
+  y se saltan (`GTEST_SKIP`) si no hay conexión. Hereda de `sr::prueba::MySqlPrueba`
+  (`tests/mysql_prueba.h`): recrea el esquema desde `db/` antes de cada prueba.

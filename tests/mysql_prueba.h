@@ -1,0 +1,105 @@
+// Base para las pruebas de MySql*: recrea el esquema de `sr_test` antes de cada prueba
+// aplicando db/migraciones y db/semillas, igual que en una instalación nueva.
+//
+// Conexión (variables de entorno, con valores por omisión):
+//   SR_TEST_MYSQL_HOST=localhost  SR_TEST_MYSQL_PUERTO=3306  SR_TEST_MYSQL_BASE=sr_test
+//   SR_TEST_MYSQL_USUARIO=sr_app  SR_TEST_MYSQL_CONTRASENA=(vacía)
+// Si no hay conexión, las pruebas se saltan (GTEST_SKIP) en vez de fallar.
+#pragma once
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "mysql/conexion.h"
+#include "sr/api.h"
+
+namespace sr::prueba {
+
+inline std::string entorno(const char* nombre, const char* omision) {
+    const char* v = std::getenv(nombre);
+    return v ? v : omision;
+}
+
+inline Config configDePrueba() {
+    Config c;
+    c.modo = Config::Modo::MySql;
+    c.host = entorno("SR_TEST_MYSQL_HOST", "localhost");
+    c.puerto = std::stoi(entorno("SR_TEST_MYSQL_PUERTO", "3306"));
+    c.base = entorno("SR_TEST_MYSQL_BASE", "sr_test");
+    c.usuario = entorno("SR_TEST_MYSQL_USUARIO", "sr_app");
+    c.contrasena = entorno("SR_TEST_MYSQL_CONTRASENA", "");
+    return c;
+}
+
+// Ejecuta un archivo .sql sentencia por sentencia (separadas por ';' al final de línea).
+inline void aplicarScript(sql::Connection& con, const std::filesystem::path& ruta) {
+    std::ifstream in(ruta);
+    std::stringstream contenido;
+    contenido << in.rdbuf();
+    std::unique_ptr<sql::Statement> st(con.createStatement());
+    std::string sentencia, linea;
+    std::istringstream lineas(contenido.str());
+    while (std::getline(lineas, linea)) {
+        if (linea.rfind("--", 0) == 0) continue;
+        sentencia += linea + "\n";
+        auto fin = linea.find_last_not_of(" \t\r");
+        if (fin != std::string::npos && linea[fin] == ';') {
+            st->execute(sentencia);
+            sentencia.clear();
+        }
+    }
+}
+
+inline void aplicarCarpeta(sql::Connection& con, const std::filesystem::path& carpeta) {
+    std::vector<std::filesystem::path> archivos;
+    for (const auto& e : std::filesystem::directory_iterator(carpeta)) {
+        if (e.path().extension() == ".sql") archivos.push_back(e.path());
+    }
+    std::sort(archivos.begin(), archivos.end());
+    for (const auto& a : archivos) aplicarScript(con, a);
+}
+
+class MySqlPrueba : public ::testing::Test {
+protected:
+    void SetUp() override {
+        config = configDePrueba();
+        try {
+            mysql::Conexion c(config);
+            sql::Connection& con = c.obtener();
+            std::unique_ptr<sql::Statement> st(con.createStatement());
+            st->execute("SET FOREIGN_KEY_CHECKS = 0");
+            std::unique_ptr<sql::ResultSet> rs(
+                st->executeQuery("SELECT table_name FROM information_schema.tables WHERE "
+                                 "table_schema = DATABASE()"));
+            std::vector<std::string> tablas;
+            while (rs->next()) tablas.push_back(rs->getString(1).asStdString());
+            for (const auto& t : tablas) st->execute("DROP TABLE `" + t + "`");
+            st->execute("SET FOREIGN_KEY_CHECKS = 1");
+            const std::filesystem::path raiz = SR_RAIZ_REPO;
+            aplicarCarpeta(con, raiz / "db" / "migraciones");
+            aplicarCarpeta(con, raiz / "db" / "semillas");
+        } catch (const sql::SQLException& e) {
+            GTEST_SKIP() << "Sin MySQL de prueba (" << e.what() << "). Ver tests/mysql_prueba.h.";
+        }
+        auto r = crearBackend(config);
+        ASSERT_TRUE(r.ok) << r.mensaje;
+        b = r.valor;
+    }
+
+    Sesion entrar(const std::string& usuario, const std::string& contrasena) {
+        auto r = b->auth->iniciarSesion(usuario, contrasena);
+        EXPECT_TRUE(r.ok) << r.mensaje;
+        return r.valor;
+    }
+    Sesion admin() { return entrar("admin", "admin2026"); }
+
+    Config config;
+    std::shared_ptr<Backend> b;
+};
+
+}  // namespace sr::prueba
