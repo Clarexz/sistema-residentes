@@ -49,6 +49,7 @@ if(SR_CON_MYSQL)
             src/mysql/contrasena.cpp
             src/mysql/mysql_alumnos.cpp
             src/mysql/mysql_asesores.cpp
+            src/mysql/mysql_documentos.cpp
             src/mysql/mysql_proyectos.cpp
             src/mysql/mysql_residencias.cpp
             src/mysql/mysql_usuarios.cpp

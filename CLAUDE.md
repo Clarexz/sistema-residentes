@@ -48,9 +48,13 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 
 ## Backend real (`modo=mysql`)
 - Ya funcionan: inicio de sesión, usuarios, estudiantes, asesores, proyectos, Banco de Proyectos,
-  residencias con asignación de asesores, etapas y fechas (RF-01 a RF-07, RF-15). Los demás servicios responden
+  residencias con asignación de asesores, etapas y fechas, y documentos (RF-01 a RF-11, RF-13,
+  RF-15, RF-19). Los demás servicios responden
   `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
+- Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
+  comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la
+  huella y responde `archivo` si el documento cambió fuera del sistema (RNF-11).
 
 ## Reglas
 - Mensajes al usuario en español. Errores como `Result`, sin excepciones hacia `app/`.

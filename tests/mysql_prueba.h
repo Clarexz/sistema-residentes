@@ -33,6 +33,8 @@ inline Config configDePrueba() {
     c.base = entorno("SR_TEST_MYSQL_BASE", "sr_test");
     c.usuario = entorno("SR_TEST_MYSQL_USUARIO", "sr_app");
     c.contrasena = entorno("SR_TEST_MYSQL_CONTRASENA", "");
+    c.carpetaDocumentos =
+        (std::filesystem::temp_directory_path() / "sr_documentos_prueba").string();
     return c;
 }
 
@@ -64,10 +66,23 @@ inline void aplicarCarpeta(sql::Connection& con, const std::filesystem::path& ca
     for (const auto& a : archivos) aplicarScript(con, a);
 }
 
+// Vacía la carpeta de documentos de prueba. Los archivos cargados quedan de solo lectura,
+// y en Windows hay que devolverles el permiso de escritura antes de borrarlos.
+inline void limpiarCarpeta(const std::filesystem::path& carpeta) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!fs::exists(carpeta, ec)) return;
+    for (const auto& e : fs::recursive_directory_iterator(carpeta, ec)) {
+        fs::permissions(e.path(), fs::perms::owner_all, fs::perm_options::add, ec);
+    }
+    fs::remove_all(carpeta, ec);
+}
+
 class MySqlPrueba : public ::testing::Test {
 protected:
     void SetUp() override {
         config = configDePrueba();
+        limpiarCarpeta(config.carpetaDocumentos);
         try {
             mysql::Conexion c(config);
             sql::Connection& con = c.obtener();
