@@ -47,6 +47,7 @@ if(SR_CON_MYSQL)
         target_sources(sr_core PRIVATE
             src/mysql/conexion.cpp
             src/mysql/contrasena.cpp
+            src/mysql/mysql_alumnos.cpp
             src/mysql/mysql_usuarios.cpp
             src/mysql/pendientes.cpp
         )
