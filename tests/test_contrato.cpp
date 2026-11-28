@@ -23,5 +23,5 @@ TEST(Contrato, CrearBackendMockTraeTodosLosServicios) {
     ASSERT_NE(r.valor, nullptr);
     const sr::Backend& b = *r.valor;
     EXPECT_TRUE(b.auth && b.usuarios && b.alumnos && b.asesores && b.proyectos && b.residencias &&
-                b.documentos && b.evaluaciones && b.busqueda && b.reportes);
+                b.documentos && b.evaluaciones && b.busqueda && b.reportes && b.panel);
 }

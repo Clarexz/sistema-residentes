@@ -5,6 +5,7 @@ add_executable(sr_tests
     test_contrato.cpp
     test_mock.cpp
     test_permisos.cpp
+    test_seguimiento.cpp
 )
 # Las pruebas de utilidades internas (sha256, validación) necesitan core/src.
 target_include_directories(sr_tests PRIVATE ${PROJECT_SOURCE_DIR}/core/src)
@@ -26,8 +27,8 @@ if(SR_CON_MYSQL)
         test_mysql_residencias.cpp
         test_mysql_usuarios.cpp
     )
-    target_compile_definitions(sr_tests PRIVATE SR_RAIZ_REPO="${PROJECT_SOURCE_DIR}")
 endif()
+target_compile_definitions(sr_tests PRIVATE SR_RAIZ_REPO="${PROJECT_SOURCE_DIR}")
 
 include(GoogleTest)
 gtest_discover_tests(sr_tests)

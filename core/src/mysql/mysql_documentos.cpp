@@ -46,7 +46,8 @@ EstadoDoc estadoDeBase(const std::string& s) {
 
 constexpr const char* kColumnasEntrega =
     "e.id, e.residencia_id, e.tipo_documento_id, e.version, e.nombre_archivo, e.sha256, "
-    "e.estado, DATE_FORMAT(e.fecha_entrega, '%Y-%m-%d %H:%i:%s') AS fecha_entrega, e.subido_por";
+    "e.estado, DATE_FORMAT(e.fecha_entrega, '%Y-%m-%d %H:%i:%s') AS fecha_entrega, e.subido_por, "
+    "e.tamano_bytes";
 
 EntregaDocumento leerEntrega(sql::ResultSet& rs) {
     EntregaDocumento e;
@@ -59,6 +60,7 @@ EntregaDocumento leerEntrega(sql::ResultSet& rs) {
     e.estado = estadoDeBase(texto(rs, "estado"));
     e.fechaEntrega = texto(rs, "fecha_entrega");
     e.subidoPor = rs.getInt64("subido_por");
+    e.tamanoBytes = rs.getInt64("tamano_bytes");
     return e;
 }
 
@@ -204,6 +206,7 @@ Result<EntregaDocumento> MySqlDocumentos::subir(const Sesion& s, int64_t residen
         e.estado = EstadoDoc::Entregado;
         e.fechaEntrega = ahora();
         e.subidoPor = s.usuarioId;
+        e.tamanoBytes = static_cast<int64_t>(tamano);
         try {
             auto ps = c_->preparar(
                 "INSERT INTO entrega_documento (residencia_id, tipo_documento_id, version, "

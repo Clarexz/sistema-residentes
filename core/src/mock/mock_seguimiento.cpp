@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <filesystem>
 
+#include "comun/seguimiento.h"
 #include "comun/sha256.h"
 #include "comun/texto.h"
 #include "comun/validacion.h"
@@ -109,6 +110,74 @@ Result<Vacio> MockResidencias::cambiarEtapa(const Sesion& s, int64_t residenciaI
     return Result<Vacio>::exito({});
 }
 
+// --- v2: Seguimiento e Inicio ---------------------------------------------
+
+namespace {
+
+std::vector<DatosSeguimiento> datosDeSeguimiento(DatosMock& d, const Sesion& s,
+                                                 const std::string& periodo) {
+    std::vector<DatosSeguimiento> r;
+    for (const auto& res : d.residencias) {
+        if (!puedeVerResidencia(s, res) || (!periodo.empty() && res.periodo != periodo)) continue;
+        DatosSeguimiento x;
+        x.residencia = res;
+        if (Alumno* a = d.alumno(res.matricula)) {
+            x.nombre = a->nombre;
+            x.carrera = a->carrera;
+        }
+        for (const auto& t : d.tiposDocumento) {
+            if (EntregaDocumento* e = ultimaVersion(d, res.id, t.id)) x.ultimas.push_back(*e);
+        }
+        for (const auto& f : d.fechas) {
+            if ((f.residenciaId == 0 && f.periodo == res.periodo) || f.residenciaId == res.id) {
+                x.fechas.push_back(f);
+            }
+        }
+        r.push_back(std::move(x));
+    }
+    return r;
+}
+
+}  // namespace
+
+Result<Pagina<ResumenResidencia>> MockResidencias::buscar(const Sesion& s,
+                                                          const FiltroSeguimiento& filtro) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<Pagina<ResumenResidencia>>();
+    FiltroSeguimiento f = filtro;
+    f.base = normalizarFiltro(f.base);
+    const std::string hoy = ahora().substr(0, 10);
+    std::vector<ResumenResidencia> filas;
+    for (const auto& x : datosDeSeguimiento(*d_, s, recortar(f.periodo))) {
+        ResumenResidencia r = resumir(x, d_->tiposDocumento, hoy);
+        if (cumpleFiltro(r, f)) filas.push_back(std::move(r));
+    }
+    ordenarSeguimiento(filas);
+    return Result<Pagina<ResumenResidencia>>::exito(paginar(filas, f.base));
+}
+
+Result<ResumenPanel> MockPanel::resumen(const Sesion& s, const std::string& periodo) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<ResumenPanel>();
+    const std::string hoy = ahora().substr(0, 10);
+    const auto datos = datosDeSeguimiento(*d_, s, recortar(periodo));
+    std::vector<ResumenResidencia> filas;
+    for (const auto& x : datos) filas.push_back(resumir(x, d_->tiposDocumento, hoy));
+    return Result<ResumenPanel>::exito(
+        resumirPanel(filas, evaluacionesProximas(datos, d_->evaluaciones, s.asesorId, hoy)));
+}
+
+Result<std::vector<AvanceMes>> MockPanel::avancePorMes(const Sesion& s,
+                                                       const std::string& periodo) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<std::vector<AvanceMes>>();
+    const std::string p = recortar(periodo);
+    if (p.empty()) return datosInvalidos<std::vector<AvanceMes>>("Selecciona el periodo.");
+    std::vector<FechaActividad> generales;
+    for (const auto& f : d_->fechas) {
+        if (f.residenciaId == 0 && f.periodo == p) generales.push_back(f);
+    }
+    return Result<std::vector<AvanceMes>>::exito(
+        comun::avancePorMes(datosDeSeguimiento(*d_, s, p), generales, ahora().substr(0, 10)));
+}
+
 // --- RF-06 -----------------------------------------------------------------
 
 Result<std::vector<FechaActividad>> MockResidencias::fechas(const Sesion& s, int64_t residenciaId,
@@ -142,6 +211,9 @@ Result<int64_t> MockResidencias::guardarFecha(const Sesion& s, const FechaActivi
         if (f.periodo.empty()) f.periodo = r->periodo;
     }
     if (auto m = validarFecha(f); !m.empty()) return datosInvalidos<int64_t>(m);
+    if (f.tipoDocumentoId != 0 && !d_->tipo(f.tipoDocumentoId)) {
+        return noEncontrado<int64_t>(kFormatoNoExiste);
+    }
     if (f.id == 0) {
         f.id = d_->nuevoId();
         d_->fechas.push_back(f);
@@ -199,6 +271,8 @@ Result<EntregaDocumento> MockDocumentos::subir(const Sesion& s, int64_t residenc
     e.estado = EstadoDoc::Entregado;
     e.fechaEntrega = ahora();
     e.subidoPor = s.usuarioId;
+    e.tamanoBytes = static_cast<int64_t>(std::filesystem::file_size(ruta, ec));
+    if (ec) e.tamanoBytes = 0;
     d_->entregas.push_back(e);
     d_->rutaDeEntrega[e.id] = rutaArchivoOrigen;
     d_->cambios.push_back({d_->nuevoId(), e.id, EstadoDoc::Pendiente, EstadoDoc::Entregado,

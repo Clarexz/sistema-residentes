@@ -135,7 +135,7 @@ TEST_F(MockTest, ResidenciaValidaTipoDeAsesorYPeriodoUnico) {
 TEST_F(MockTest, FechasDeResidenciaIncluyenLasGenerales) {
     auto r = b->residencias->fechas(coordinacion(), 1, "");
     ASSERT_TRUE(r.ok);
-    EXPECT_EQ(r.valor.size(), 5u);
+    EXPECT_EQ(r.valor.size(), 10u) << "9 generales del periodo y 1 propia";
     for (size_t i = 1; i < r.valor.size(); ++i) EXPECT_LE(r.valor[i - 1].fecha, r.valor[i].fecha);
 }
 
@@ -233,4 +233,84 @@ TEST_F(MockTest, ReportesTienenUnaColumnaPorDato) {
     }
     EXPECT_EQ(b->reportes->generar(entrar("lgarza", "asesor2026"), TipoReporte::Alumnos, "").codigo,
               codigo::kNoAutorizado);
+}
+
+// --- Contrato v2 -----------------------------------------------------------
+
+TEST_F(MockTest, AsesorEntraConSuAsesorLigado) {
+    EXPECT_EQ(entrar("lgarza", "asesor2026").asesorId, 1);
+    EXPECT_EQ(entrar("rsalinas", "asesor2026").asesorId, 3);
+    EXPECT_EQ(coordinacion().asesorId, 0);
+    EXPECT_EQ(b->asesores->obtener(admin(), 1).valor.usuarioId, 3);
+}
+
+TEST_F(MockTest, LigarCuentaAAsesorValidaRolYDuplicado) {
+    Sesion a = admin();
+    Asesor jorge = b->asesores->obtener(a, 2).valor;  // interno, sin cuenta
+    jorge.usuarioId = 4;                              // rsalinas: asesor externo
+    EXPECT_EQ(b->asesores->guardar(a, jorge).codigo, codigo::kDatosInvalidos);
+    jorge.usuarioId = 3;  // ya es de Laura Garza
+    EXPECT_EQ(b->asesores->guardar(a, jorge).codigo, codigo::kDuplicado);
+    jorge.usuarioId = 999;
+    EXPECT_EQ(b->asesores->guardar(a, jorge).codigo, codigo::kNoEncontrado);
+    jorge.id = 999;
+    jorge.usuarioId = 0;
+    EXPECT_EQ(b->asesores->guardar(a, jorge).codigo, codigo::kNoEncontrado);
+}
+
+TEST_F(MockTest, SeguimientoListaConEstadoAgregado) {
+    auto r = b->residencias->buscar(coordinacion(), {});
+    ASSERT_TRUE(r.ok) << r.mensaje;
+    ASSERT_EQ(r.valor.total, 3);
+    for (const auto& f : r.valor.elementos) {
+        if (f.matricula == "21580123") {
+            EXPECT_EQ(f.estado, EstadoSeguimiento::PorRevisar);
+            EXPECT_EQ(f.formatoEnEspera, "F37");
+            EXPECT_EQ(f.entregaEnEsperaId, 5);
+        }
+        if (f.matricula == "21580167") {
+            EXPECT_EQ(f.estado, EstadoSeguimiento::SinEntregar);
+            EXPECT_EQ(f.nombre, "María Fernanda Treviño Garza");
+        }
+    }
+    FiltroSeguimiento f;
+    f.estado = EstadoSeguimiento::SinEntregar;
+    EXPECT_EQ(b->residencias->buscar(coordinacion(), f).valor.total, 1);
+    f = {};
+    f.base.texto = "martinez";
+    EXPECT_EQ(b->residencias->buscar(coordinacion(), f).valor.total, 1) << "sin acentos";
+}
+
+TEST_F(MockTest, SeguimientoDeUnAsesorSoloTraeLasSuyas) {
+    auto r = b->residencias->buscar(entrar("rsalinas", "asesor2026"), {});
+    ASSERT_TRUE(r.ok);
+    ASSERT_EQ(r.valor.total, 1);
+    EXPECT_EQ(r.valor.elementos[0].matricula, "21580145");
+    auto alumno = b->residencias->buscar(entrar("21580123", "alumno2026"), {});
+    ASSERT_TRUE(alumno.ok);
+    EXPECT_EQ(alumno.valor.total, 1);
+}
+
+TEST_F(MockTest, PanelCuentaLoMismoQueLaLista) {
+    auto p = b->panel->resumen(coordinacion(), "AGO-DIC 2026");
+    ASSERT_TRUE(p.ok) << p.mensaje;
+    EXPECT_EQ(
+        p.valor.porRevisar + p.valor.conCorrecciones + p.valor.sinEntregar + p.valor.terminados, 3);
+    EXPECT_EQ(p.valor.porRevisar, 2);
+    EXPECT_EQ(b->panel->resumen(coordinacion(), "ENE-JUN 2020").valor.activos, 0);
+
+    auto meses = b->panel->avancePorMes(coordinacion(), "AGO-DIC 2026");
+    ASSERT_TRUE(meses.ok) << meses.mensaje;
+    EXPECT_EQ(meses.valor.front().mes, "2026-08");
+    EXPECT_EQ(b->panel->avancePorMes(coordinacion(), "").codigo, codigo::kDatosInvalidos);
+}
+
+TEST_F(MockTest, FechaLigadaAFormatoInexistenteNoSeGuarda) {
+    FechaActividad f{0, 0, "AGO-DIC 2026", "Entrega", "2026-12-01", "Prueba", 999, 0};
+    EXPECT_EQ(b->residencias->guardarFecha(coordinacion(), f).codigo, codigo::kNoEncontrado);
+    f.tipoDocumentoId = 0;
+    f.numeroEvaluacion = 4;
+    EXPECT_EQ(b->residencias->guardarFecha(coordinacion(), f).codigo, codigo::kDatosInvalidos);
+    f.numeroEvaluacion = 1;
+    EXPECT_TRUE(b->residencias->guardarFecha(coordinacion(), f).ok);
 }

@@ -25,6 +25,13 @@ bool contiene(std::string_view pajar, std::string_view aguja);
 // "AAAA-MM-DD" con mes y día válidos.
 bool esFechaIso(std::string_view s);
 
+// Días de `desde` a `hasta` ("AAAA-MM-DD", se ignora una hora que venga después).
+// Negativo si `hasta` es anterior; 0 si alguna fecha no es válida.
+int diasEntre(std::string_view desde, std::string_view hasta);
+
+// `fecha` ("AAAA-MM-DD") más `dias` días. Vacío si la fecha no es válida.
+std::string sumarDias(std::string_view fecha, int dias);
+
 // Validación mínima: algo@algo.algo, sin espacios.
 bool esCorreo(std::string_view s);
 

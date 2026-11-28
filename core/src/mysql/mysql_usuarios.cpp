@@ -77,8 +77,9 @@ bool existeUsuario(Conexion& c, int64_t id) {
 Result<Sesion> MySqlAuth::iniciarSesion(const std::string& usuario, const std::string& contrasena) {
     return protegido<Sesion>([&]() -> Result<Sesion> {
         auto ps = c_->preparar(
-            "SELECT id, usuario, nombre, rol, activo, hash_contrasena, sal, iteraciones, "
-            "intentos_fallidos FROM usuario WHERE usuario = ?");
+            "SELECT u.id, u.usuario, u.nombre, u.rol, u.activo, u.hash_contrasena, u.sal, "
+            "u.iteraciones, u.intentos_fallidos, a.id AS asesor_id FROM usuario u "
+            "LEFT JOIN asesor a ON a.usuario_id = u.id WHERE u.usuario = ?");
         ps->setString(1, recortar(usuario));
         std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
         if (!rs->next()) {
@@ -87,7 +88,7 @@ Result<Sesion> MySqlAuth::iniciarSesion(const std::string& usuario, const std::s
         }
         // Se leen todas las columnas de una vez, antes de ejecutar otra consulta.
         Sesion sesion{rs->getInt64("id"), texto(*rs, "usuario"), texto(*rs, "nombre"),
-                      rolDeBase(texto(*rs, "rol"))};
+                      rolDeBase(texto(*rs, "rol")), id(*rs, "asesor_id")};
         const bool activo = rs->getBoolean("activo");
         HashContrasena guardado{texto(*rs, "hash_contrasena"), texto(*rs, "sal"),
                                 rs->getUInt("iteraciones")};

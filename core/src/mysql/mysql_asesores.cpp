@@ -9,7 +9,8 @@ using namespace sr::comun;
 
 namespace {
 
-constexpr const char* kColumnas = "id, num_empleado, nombre, tipo, departamento, correo, telefono";
+constexpr const char* kColumnas =
+    "id, num_empleado, nombre, tipo, departamento, correo, telefono, usuario_id";
 
 Asesor leerAsesor(sql::ResultSet& rs) {
     Asesor a;
@@ -20,6 +21,7 @@ Asesor leerAsesor(sql::ResultSet& rs) {
     a.departamento = texto(rs, "departamento");
     a.correo = texto(rs, "correo");
     a.telefono = texto(rs, "telefono");
+    a.usuarioId = id(rs, "usuario_id");
     return a;
 }
 
@@ -73,6 +75,12 @@ Result<int64_t> MySqlAsesores::guardar(const Sesion& s, const Asesor& entrada) {
     if (auto m = validarAsesor(a); !m.empty()) return datosInvalidos<int64_t>(m);
 
     return protegido<int64_t>([&]() -> Result<int64_t> {
+        if (a.id != 0) {
+            auto existe = c_->preparar("SELECT 1 FROM asesor WHERE id = ?");
+            existe->setInt64(1, a.id);
+            std::unique_ptr<sql::ResultSet> re(existe->executeQuery());
+            if (!re->next()) return noEncontrado<int64_t>("No se encontró el asesor.");
+        }
         if (!a.numEmpleado.empty()) {
             auto dup = c_->preparar("SELECT 1 FROM asesor WHERE num_empleado = ? AND id <> ?");
             dup->setString(1, a.numEmpleado);
@@ -83,40 +91,51 @@ Result<int64_t> MySqlAsesores::guardar(const Sesion& s, const Asesor& entrada) {
                                               "Ya existe un asesor con ese número de empleado.");
             }
         }
+        if (a.usuarioId != 0) {
+            auto cu = c_->preparar("SELECT rol FROM usuario WHERE id = ?");
+            cu->setInt64(1, a.usuarioId);
+            std::unique_ptr<sql::ResultSet> rc(cu->executeQuery());
+            if (!rc->next()) return noEncontrado<int64_t>(kCuentaNoExiste);
+            const Rol rol = rolDeBase(texto(*rc, "rol"));
+            rc.reset();
+            if (auto m = validarCuentaDeAsesor(a.tipo, rol); !m.empty()) {
+                return datosInvalidos<int64_t>(m);
+            }
+            auto lig = c_->preparar("SELECT 1 FROM asesor WHERE usuario_id = ? AND id <> ?");
+            lig->setInt64(1, a.usuarioId);
+            lig->setInt64(2, a.id);
+            std::unique_ptr<sql::ResultSet> rl(lig->executeQuery());
+            if (rl->next()) return Result<int64_t>::error(codigo::kDuplicado, kCuentaYaLigada);
+        }
         const char* tipo = a.tipo == TipoAsesor::Externo ? "externo" : "interno";
 
         if (a.id == 0) {
             auto ps = c_->preparar(
-                "INSERT INTO asesor (num_empleado, nombre, tipo, departamento, correo, telefono) "
-                "VALUES (?, ?, ?, ?, ?, ?)");
+                "INSERT INTO asesor (num_empleado, nombre, tipo, departamento, correo, telefono, "
+                "usuario_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
             textoONulo(*ps, 1, a.numEmpleado);
             ps->setString(2, a.nombre);
             ps->setString(3, tipo);
             ps->setString(4, a.departamento);
             textoONulo(*ps, 5, a.correo);
             textoONulo(*ps, 6, a.telefono);
+            idONulo(*ps, 7, a.usuarioId);
             ps->executeUpdate();
             return Result<int64_t>::exito(c_->ultimoId());
         }
 
-        // usuario_id (la cuenta del asesor) no se toca aquí.
         auto ps = c_->preparar(
             "UPDATE asesor SET num_empleado = ?, nombre = ?, tipo = ?, departamento = ?, "
-            "correo = ?, telefono = ? WHERE id = ?");
+            "correo = ?, telefono = ?, usuario_id = ? WHERE id = ?");
         textoONulo(*ps, 1, a.numEmpleado);
         ps->setString(2, a.nombre);
         ps->setString(3, tipo);
         ps->setString(4, a.departamento);
         textoONulo(*ps, 5, a.correo);
         textoONulo(*ps, 6, a.telefono);
-        ps->setInt64(7, a.id);
-        if (ps->executeUpdate() == 0) {
-            // Sin filas cambiadas: o no existe, o los datos eran iguales.
-            auto existe = c_->preparar("SELECT 1 FROM asesor WHERE id = ?");
-            existe->setInt64(1, a.id);
-            std::unique_ptr<sql::ResultSet> re(existe->executeQuery());
-            if (!re->next()) return noEncontrado<int64_t>("No se encontró el asesor.");
-        }
+        idONulo(*ps, 7, a.usuarioId);
+        ps->setInt64(8, a.id);
+        ps->executeUpdate();
         return Result<int64_t>::exito(a.id);
     });
 }
