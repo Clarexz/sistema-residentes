@@ -46,14 +46,11 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
   observaciones) o `Completado` (final). Las correcciones se entregan como versión nueva, y solo
   la versión más reciente cambia de estado.
 
-<<<<<<< HEAD
 ## Backend real (`modo=mysql`)
 - Ya funcionan: inicio de sesión y usuarios (RF-01, RF-02). Los demás servicios responden
   `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 
-=======
->>>>>>> origin/main
 ## Reglas
 - Mensajes al usuario en español. Errores como `Result`, sin excepciones hacia `app/`.
 - SQL solo con consultas preparadas. Nada de contraseñas en el repo (`config.ini` está en `.gitignore`).
