@@ -22,6 +22,7 @@ if(SR_CON_MYSQL)
         test_mysql_busqueda.cpp
         test_mysql_documentos.cpp
         test_mysql_evaluaciones.cpp
+        test_mysql_panel.cpp
         test_mysql_proyectos.cpp
         test_mysql_reportes.cpp
         test_mysql_residencias.cpp

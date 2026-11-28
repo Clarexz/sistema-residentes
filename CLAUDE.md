@@ -54,11 +54,12 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
   `lgarza` es el asesor 1 y `rsalinas` el asesor 3.
 
 ## Backend real (`modo=mysql`)
-- Los servicios del contrato v1 están implementados contra MySQL (RF-01 a RF-19). Cambiar
-  `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y mensajes que el mock.
-- Pendiente del contrato v2: `residencias->buscar` y `panel` responden `no_implementado` en MySQL
-  hasta su PR (`back/panel-mysql`). Lo demás de v2 (vínculo asesor-usuario, tamaño, fechas ligadas
-  de la migración 002) ya funciona.
+- Los 11 servicios del contrato v2 están implementados contra MySQL (RF-01 a RF-19, más Seguimiento
+  e Inicio). Cambiar `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y
+  mensajes que el mock.
+- Seguimiento e Inicio cargan las residencias del periodo en pocas consultas (`cargarSeguimiento`)
+  y calculan con `comun/seguimiento.h`; la lista se pagina en memoria (decenas de residencias por
+  periodo, no miles).
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
   comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la
