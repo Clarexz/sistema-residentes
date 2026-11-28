@@ -13,5 +13,6 @@ VALUES ('admin',
         600000,
         'Administrador del sistema',
         'administrador')
+-- Si ya existe, no cambia nada.
 AS nuevo
-ON DUPLICATE KEY UPDATE usuario.usuario = nuevo.usuario;  -- si ya existe, no cambia nada
+ON DUPLICATE KEY UPDATE usuario.usuario = nuevo.usuario;
