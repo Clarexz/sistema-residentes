@@ -1,0 +1,118 @@
+# Integración continua: compila y prueba el backend en Linux y en Windows, y arma el instalador.
+# Cubre los pasos de "Verificación en Windows" del CLAUDE.md en cada PR.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux · backend y pruebas con MySQL
+    runs-on: ubuntu-24.04
+    env:
+      SR_TEST_MYSQL_HOST: localhost
+      SR_TEST_MYSQL_USUARIO: sr_app
+      SR_TEST_MYSQL_CONTRASENA: ci-sr-app-2026
+      SR_TEST_MYSQL_ADMIN_USUARIO: root
+      SR_TEST_MYSQL_ADMIN_CONTRASENA: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libgtest-dev \
+            libmysqlcppconn-dev libssl-dev
+
+      # La imagen trae MySQL 8.0 con root/root. Se prepara igual que en db/README.md.
+      - name: MySQL de prueba
+        run: |
+          sudo systemctl start mysql.service
+          mysql -uroot -proot <<'SQL'
+          CREATE DATABASE sr_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE USER 'sr_app'@'localhost' IDENTIFIED BY 'ci-sr-app-2026';
+          GRANT ALL PRIVILEGES ON sr_test.* TO 'sr_app'@'localhost';
+          SQL
+
+      - name: Configurar
+        run: cmake --preset linux-core
+      - name: Compilar
+        run: cmake --build --preset linux-core
+      - name: Pruebas
+        run: ctest --preset linux-core
+
+  windows:
+    name: Windows · MSVC, vcpkg static-md e instalador
+    runs-on: windows-2022
+    env:
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -Append $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
+          git -C $env:VCPKG_INSTALLATION_ROOT rev-parse HEAD | Out-File vcpkg-commit.txt
+
+      # mysql-connector-cpp tarda en compilar la primera vez; los binarios quedan en caché.
+      - name: Caché de vcpkg
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json', 'vcpkg-commit.txt') }}
+          restore-keys: vcpkg-${{ runner.os }}-
+
+      - name: Configurar (Debug)
+        shell: pwsh
+        run: |
+          cmake --preset windows-debug -DSR_BUILD_APP=OFF | Tee-Object configurar.log
+          if ($LASTEXITCODE -ne 0) { throw "cmake falló ($LASTEXITCODE)" }
+          if (-not (Select-String -Quiet -Path configurar.log -Pattern 'Servicios MySql\*: s')) {
+            throw 'Los servicios MySql* no se configuraron (falta Connector/C++ jdbc).'
+          }
+      - name: Compilar (Debug)
+        run: cmake --build --preset windows-debug
+      - name: Pruebas (las de MySQL se saltan sin servidor)
+        run: ctest --preset windows-debug
+
+      - name: Compilar (Release)
+        run: |
+          cmake --preset windows-release -DSR_BUILD_APP=OFF
+          cmake --build --preset windows-release
+
+      - name: sr_base responde
+        shell: pwsh
+        run: |
+          # Aquí se espera un código distinto de 0: que PowerShell no lo tome como error.
+          $PSNativeCommandUseErrorActionPreference = $false
+          & build\windows-release\core\Release\sr_base.exe
+          if ($LASTEXITCODE -ne 2) { throw "sr_base sin argumentos debía salir con 2 (salió $LASTEXITCODE)" }
+          exit 0
+
+      - name: Instalador
+        if: hashFiles('installer/setup.iss') != ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer\terceros | Out-Null
+          Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile installer\terceros\vc_redist.x64.exe
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+
+      - name: Subir instalador
+        if: hashFiles('installer/setup.iss') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: build/windows-release/instalador/*.exe
+          if-no-files-found: error
