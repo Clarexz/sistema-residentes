@@ -4,6 +4,11 @@
 - Cada servicio de `sr/api.h` tiene dos implementaciones:
   - `src/mock/` en memoria, con datos de ejemplo realistas; la usa la interfaz mientras no hay MySQL.
   - `src/mysql/` real, con MySQL Connector/C++ (API clásica `jdbc`).
+- `src/comun/` tiene lo que comparten las dos implementaciones: validaciones con sus mensajes
+  (`validacion.h`), texto y fechas (`texto.h`) y SHA-256 (`sha256.h`). Una regla de negocio nueva
+  va ahí para que el mock y MySQL respondan igual.
+- Rutas de archivo: el contrato las da en UTF-8; conviértelas con `comun::rutaDesdeUtf8`, nunca
+  con `std::filesystem::path(std::string)` (en Windows rompe acentos y ñ).
 - Toda función pública valida el permiso con `permitido(sesion.rol, Accion::...)` antes de tocar datos
   y regresa `codigo::kNoAutorizado` si no lo tiene.
 - Las excepciones del conector se atrapan dentro del servicio y se convierten en `Result::error`

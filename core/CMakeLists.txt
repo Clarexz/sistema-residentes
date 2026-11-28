@@ -2,10 +2,20 @@
 add_library(sr_core STATIC
     src/crear_backend.cpp
     src/permisos.cpp
+    src/comun/sha256.cpp
+    src/comun/texto.cpp
+    src/comun/validacion.cpp
+    src/mock/datos_mock.cpp
+    src/mock/mock_personas.cpp
+    src/mock/mock_seguimiento.cpp
+    src/mock/mock_consulta.cpp
 )
 add_library(sr::core ALIAS sr_core)
 
-target_include_directories(sr_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories(sr_core
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
 target_compile_features(sr_core PUBLIC cxx_std_20)
 
 if(MSVC)
