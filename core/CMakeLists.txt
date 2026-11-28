@@ -45,6 +45,7 @@ if(SR_CON_MYSQL)
 
     if(SR_CONECTOR AND OpenSSL_FOUND)
         target_sources(sr_core PRIVATE
+            src/mysql/backend_mysql.cpp
             src/mysql/conexion.cpp
             src/mysql/contrasena.cpp
             src/mysql/mysql_alumnos.cpp
@@ -53,9 +54,9 @@ if(SR_CON_MYSQL)
             src/mysql/mysql_documentos.cpp
             src/mysql/mysql_evaluaciones.cpp
             src/mysql/mysql_proyectos.cpp
+            src/mysql/mysql_reportes.cpp
             src/mysql/mysql_residencias.cpp
             src/mysql/mysql_usuarios.cpp
-            src/mysql/pendientes.cpp
         )
         target_link_libraries(sr_core PUBLIC ${SR_CONECTOR} OpenSSL::Crypto)
         target_compile_definitions(sr_core PUBLIC SR_CON_MYSQL=1)

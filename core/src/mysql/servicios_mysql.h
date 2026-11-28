@@ -104,11 +104,18 @@ public:
                                                   const std::string& texto) override;
 };
 
+class MySqlReportes : public IReporteService, BaseMySql {  // RF-17
+public:
+    using BaseMySql::BaseMySql;
+    Result<TablaReporte> generar(const Sesion& s, TipoReporte tipo,
+                                 const std::string& periodo) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
 
-// Arma el Backend real. Los servicios que aún no existen responden `no_implementado`.
+// Arma el Backend real con todos los servicios MySql*.
 std::shared_ptr<Backend> crearBackendMySql(std::shared_ptr<Conexion> c);
 
 }  // namespace sr::mysql

@@ -47,10 +47,8 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
   la versión más reciente cambia de estado.
 
 ## Backend real (`modo=mysql`)
-- Ya funcionan: inicio de sesión, usuarios, estudiantes, asesores, proyectos, Banco de Proyectos,
-  residencias con asignación de asesores, etapas y fechas, documentos y evaluaciones (RF-01 a
-  RF-16, RF-19), incluida la búsqueda global (RF-14). Reportes responde
-  `no_implementado` hasta que llegue su PR; mientras, la interfaz sigue con `modo=mock`.
+- Los 10 servicios están implementados contra MySQL (RF-01 a RF-19). Cambiar `modo=mysql` en
+  `config.ini` no requiere tocar las pantallas: mismas reglas y mensajes que el mock.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
   comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la

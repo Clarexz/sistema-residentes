@@ -105,8 +105,3 @@ TEST_F(MySqlPrueba, CambiarContrasenaPropia) {
     ASSERT_TRUE(b->auth->cambiarContrasena(a, "admin2026", "otra2026x").ok);
     EXPECT_TRUE(b->auth->iniciarSesion("admin", "otra2026x").ok);
 }
-
-TEST_F(MySqlPrueba, ServiciosPendientesRespondenNoImplementado) {
-    EXPECT_EQ(b->reportes->generar(admin(), TipoReporte::Alumnos, "").codigo,
-              codigo::kNoImplementado);
-}
