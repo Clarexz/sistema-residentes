@@ -15,10 +15,15 @@ endif()
 
 # Pruebas de MySql*: solo si se compilaron (se saltan solas si no hay servidor).
 if(SR_CON_MYSQL)
-    target_sources(sr_tests PRIVATE test_mysql_alumnos.cpp test_mysql_asesores.cpp test_mysql_documentos.cpp
+    target_sources(sr_tests PRIVATE
+        test_mysql_alumnos.cpp
+        test_mysql_asesores.cpp
+        test_mysql_documentos.cpp
+        test_mysql_evaluaciones.cpp
         test_mysql_proyectos.cpp
         test_mysql_residencias.cpp
-        test_mysql_usuarios.cpp)
+        test_mysql_usuarios.cpp
+    )
     target_compile_definitions(sr_tests PRIVATE SR_RAIZ_REPO="${PROJECT_SOURCE_DIR}")
 endif()
 
