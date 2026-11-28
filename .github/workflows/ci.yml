@@ -92,8 +92,11 @@ jobs:
       - name: sr_base responde
         shell: pwsh
         run: |
+          # Aquí se espera un código distinto de 0: que PowerShell no lo tome como error.
+          $PSNativeCommandUseErrorActionPreference = $false
           & build\windows-release\core\Release\sr_base.exe
           if ($LASTEXITCODE -ne 2) { throw "sr_base sin argumentos debía salir con 2 (salió $LASTEXITCODE)" }
+          exit 0
 
       - name: Instalador
         if: hashFiles('installer/setup.iss') != ''
