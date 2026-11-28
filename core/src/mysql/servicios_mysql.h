@@ -90,6 +90,13 @@ public:
     Result<std::string> rutaArchivo(const Sesion& s, int64_t entregaId) override;
 };
 
+class MySqlEvaluaciones : public IEvaluacionService, BaseMySql {  // RF-12, RF-16
+public:
+    using BaseMySql::BaseMySql;
+    Result<std::vector<Evaluacion>> porResidencia(const Sesion& s, int64_t residenciaId) override;
+    Result<int64_t> registrar(const Sesion& s, const Evaluacion& e) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
