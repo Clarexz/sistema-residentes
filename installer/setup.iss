@@ -69,6 +69,8 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""SistemaResidentes\Res
 
 [Code]
 const
+  // Una línea del script que empieza con # la toma el preprocesador como directiva.
+  NuevaLinea = #13#10;
   TareaRespaldo = 'SistemaResidentes\Respaldo diario';
 
 var
@@ -232,7 +234,7 @@ begin
     if not PrepararBase() then
       MsgBox('No se pudo preparar la base de datos. Revisa que el servicio de MySQL esté ' +
         'corriendo y que la contraseña de root sea correcta, y vuelve a correr el instalador.' +
-        #13#10#13#10 + 'Detalle: ' + RutaBitacora(), mbError, MB_OK)
+        NuevaLinea + NuevaLinea + 'Detalle: ' + RutaBitacora(), mbError, MB_OK)
     else if not ProgramarRespaldo() then
       MsgBox('La base quedó lista, pero no se pudo programar el respaldo diario. ' +
         'Ver db\README.md para programarlo a mano.', mbError, MB_OK);
