@@ -36,6 +36,14 @@ public:
                                         const std::string& nueva) override;
 };
 
+class MySqlAlumnos : public IAlumnoService, BaseMySql {  // RF-03
+public:
+    using BaseMySql::BaseMySql;
+    Result<Pagina<Alumno>> buscar(const Sesion& s, const Filtro& f) override;
+    Result<Alumno> obtener(const Sesion& s, const std::string& matricula) override;
+    Result<Vacio> guardar(const Sesion& s, const Alumno& a) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
