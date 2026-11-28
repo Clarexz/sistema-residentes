@@ -14,25 +14,6 @@ Result<T> pendiente() {
 using std::string;
 using std::vector;
 
-struct ResidenciasPendiente : IResidenciaService {
-    Result<vector<Residencia>> porAlumno(const Sesion&, const string&) override {
-        return pendiente<vector<Residencia>>();
-    }
-    Result<Residencia> obtener(const Sesion&, int64_t) override { return pendiente<Residencia>(); }
-    Result<int64_t> guardar(const Sesion&, const Residencia&) override {
-        return pendiente<int64_t>();
-    }
-    Result<Vacio> cambiarEtapa(const Sesion&, int64_t, const string&) override {
-        return pendiente<Vacio>();
-    }
-    Result<vector<FechaActividad>> fechas(const Sesion&, int64_t, const string&) override {
-        return pendiente<vector<FechaActividad>>();
-    }
-    Result<int64_t> guardarFecha(const Sesion&, const FechaActividad&) override {
-        return pendiente<int64_t>();
-    }
-};
-
 struct DocumentosPendiente : IDocumentoService {
     Result<vector<TipoDocumento>> tipos(const Sesion&) override {
         return pendiente<vector<TipoDocumento>>();
@@ -88,7 +69,7 @@ std::shared_ptr<Backend> crearBackendMySql(std::shared_ptr<Conexion> c) {
     b->alumnos = std::make_unique<MySqlAlumnos>(c);
     b->asesores = std::make_unique<MySqlAsesores>(c);
     b->proyectos = std::make_unique<MySqlProyectos>(c);
-    b->residencias = std::make_unique<ResidenciasPendiente>();
+    b->residencias = std::make_unique<MySqlResidencias>(c);
     b->documentos = std::make_unique<DocumentosPendiente>();
     b->evaluaciones = std::make_unique<EvaluacionesPendiente>();
     b->busqueda = std::make_unique<BusquedaPendiente>();
