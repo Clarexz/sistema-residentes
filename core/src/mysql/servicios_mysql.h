@@ -60,6 +60,20 @@ public:
     Result<int64_t> guardar(const Sesion& s, const Proyecto& p) override;
 };
 
+class MySqlResidencias : public IResidenciaService, BaseMySql {  // RF-05 a RF-07
+public:
+    using BaseMySql::BaseMySql;
+    Result<std::vector<Residencia>> porAlumno(const Sesion& s,
+                                              const std::string& matricula) override;
+    Result<Residencia> obtener(const Sesion& s, int64_t residenciaId) override;
+    Result<int64_t> guardar(const Sesion& s, const Residencia& r) override;
+    Result<Vacio> cambiarEtapa(const Sesion& s, int64_t residenciaId,
+                               const std::string& etapa) override;
+    Result<std::vector<FechaActividad>> fechas(const Sesion& s, int64_t residenciaId,
+                                               const std::string& periodo) override;
+    Result<int64_t> guardarFecha(const Sesion& s, const FechaActividad& f) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
