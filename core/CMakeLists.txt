@@ -50,6 +50,7 @@ if(SR_CON_MYSQL)
             src/mysql/backend_mysql.cpp
             src/mysql/conexion.cpp
             src/mysql/contrasena.cpp
+            src/mysql/instalacion.cpp
             src/mysql/mysql_alumnos.cpp
             src/mysql/mysql_asesores.cpp
             src/mysql/mysql_busqueda.cpp
@@ -63,6 +64,14 @@ if(SR_CON_MYSQL)
         target_link_libraries(sr_core PUBLIC ${SR_CONECTOR} OpenSSL::Crypto)
         target_compile_definitions(sr_core PUBLIC SR_CON_MYSQL=1)
         message(STATUS "Servicios MySql*: sí (${SR_CONECTOR})")
+
+        # Herramienta de instalación y mantenimiento de la base (la llama el instalador).
+        add_executable(sr_base herramienta/sr_base.cpp)
+        target_include_directories(sr_base PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_link_libraries(sr_base PRIVATE sr_core)
+        if(MSVC)
+            target_compile_options(sr_base PRIVATE /W4 /utf-8)
+        endif()
     elseif(WIN32)
         message(FATAL_ERROR "No se encontró Connector/C++ con la API jdbc. Revisa vcpkg.json y "
                             "que el preset use el triplet x64-windows-static-md.")
