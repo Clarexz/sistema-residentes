@@ -32,6 +32,31 @@ private:
     std::unique_ptr<sql::Connection> con_;
 };
 
+// Transacción RAII: si no se llama a confirmar(), el destructor deshace los cambios
+// (también cuando una excepción sale del bloque).
+class Transaccion {
+public:
+    explicit Transaccion(Conexion& c) : con_(c.obtener()) { con_.setAutoCommit(false); }
+    ~Transaccion() {
+        try {
+            if (!confirmada_) con_.rollback();
+            con_.setAutoCommit(true);
+        } catch (...) {
+            // La conexión pudo haberse caído; la siguiente llamada la reabre.
+        }
+    }
+    void confirmar() {
+        con_.commit();
+        confirmada_ = true;
+    }
+    Transaccion(const Transaccion&) = delete;
+    Transaccion& operator=(const Transaccion&) = delete;
+
+private:
+    sql::Connection& con_;
+    bool confirmada_ = false;
+};
+
 // Ejecuta `f` y convierte cualquier excepción del conector en un Result con un mensaje
 // para el usuario. Así ningún servicio deja escapar excepciones hacia app/.
 template <class T, class F>

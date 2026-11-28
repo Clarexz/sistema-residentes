@@ -74,6 +74,22 @@ public:
     Result<int64_t> guardarFecha(const Sesion& s, const FechaActividad& f) override;
 };
 
+class MySqlDocumentos : public IDocumentoService, BaseMySql {  // RF-08 a RF-13, RF-19
+public:
+    using BaseMySql::BaseMySql;
+    Result<std::vector<TipoDocumento>> tipos(const Sesion& s) override;
+    Result<EntregaDocumento> subir(const Sesion& s, int64_t residenciaId, int64_t tipoDocumentoId,
+                                   const std::string& rutaArchivoOrigen) override;
+    Result<std::vector<EntregaDocumento>> entregas(const Sesion& s, int64_t residenciaId) override;
+    Result<std::vector<TipoDocumento>> pendientes(const Sesion& s, int64_t residenciaId) override;
+    Result<Vacio> cambiarEstado(const Sesion& s, int64_t entregaId, EstadoDoc nuevo,
+                                const std::string& observaciones) override;
+    Result<std::vector<EntregaDocumento>> versiones(const Sesion& s, int64_t residenciaId,
+                                                    int64_t tipoDocumentoId) override;
+    Result<std::vector<CambioEstado>> historial(const Sesion& s, int64_t entregaId) override;
+    Result<std::string> rutaArchivo(const Sesion& s, int64_t entregaId) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
