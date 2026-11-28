@@ -15,7 +15,9 @@
 #include <fstream>
 #include <sstream>
 
+#include "comun/texto.h"
 #include "mysql/conexion.h"
+#include "mysql/instalacion.h"
 #include "sr/api.h"
 
 namespace sr::prueba {
@@ -38,32 +40,13 @@ inline Config configDePrueba() {
     return c;
 }
 
-// Ejecuta un archivo .sql sentencia por sentencia (separadas por ';' al final de línea).
-inline void aplicarScript(sql::Connection& con, const std::filesystem::path& ruta) {
-    std::ifstream in(ruta);
-    std::stringstream contenido;
-    contenido << in.rdbuf();
-    std::unique_ptr<sql::Statement> st(con.createStatement());
-    std::string sentencia, linea;
-    std::istringstream lineas(contenido.str());
-    while (std::getline(lineas, linea)) {
-        if (linea.rfind("--", 0) == 0) continue;
-        sentencia += linea + "\n";
-        auto fin = linea.find_last_not_of(" \t\r");
-        if (fin != std::string::npos && linea[fin] == ';') {
-            st->execute(sentencia);
-            sentencia.clear();
-        }
-    }
-}
-
 inline void aplicarCarpeta(sql::Connection& con, const std::filesystem::path& carpeta) {
     std::vector<std::filesystem::path> archivos;
     for (const auto& e : std::filesystem::directory_iterator(carpeta)) {
         if (e.path().extension() == ".sql") archivos.push_back(e.path());
     }
     std::sort(archivos.begin(), archivos.end());
-    for (const auto& a : archivos) aplicarScript(con, a);
+    for (const auto& a : archivos) mysql::aplicarArchivo(con, comun::rutaAUtf8(a));
 }
 
 // Vacía la carpeta de documentos de prueba. Los archivos cargados quedan de solo lectura,
