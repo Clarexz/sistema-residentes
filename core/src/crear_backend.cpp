@@ -9,6 +9,7 @@
 namespace sr {
 
 Result<std::shared_ptr<Backend>> crearBackend(const Config& config) {
+<<<<<<< HEAD
     using R = Result<std::shared_ptr<Backend>>;
     switch (config.modo) {
         case Config::Modo::Mock:
@@ -33,6 +34,24 @@ Result<std::shared_ptr<Backend>> crearBackend(const Config& config) {
 #endif
     }
     return R::error(codigo::kInterno, "Modo de backend desconocido.");
+=======
+    try {
+        switch (config.modo) {
+            case Config::Modo::Mock:
+                // Cada llamada arranca con los mismos datos de ejemplo.
+                return Result<std::shared_ptr<Backend>>::exito(
+                    mock::crearBackendMock(mock::crearDatosDeEjemplo()));
+            case Config::Modo::MySql:
+                return Result<std::shared_ptr<Backend>>::error(
+                    codigo::kNoImplementado, "La conexión a MySQL todavía no está disponible.");
+        }
+    } catch (const std::exception&) {
+        return Result<std::shared_ptr<Backend>>::error(codigo::kInterno,
+                                                       "No se pudo iniciar el backend.");
+    }
+    return Result<std::shared_ptr<Backend>>::error(codigo::kInterno,
+                                                   "Modo de backend desconocido.");
+>>>>>>> origin/main
 }
 
 }  // namespace sr
