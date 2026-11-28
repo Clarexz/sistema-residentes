@@ -22,6 +22,10 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - Pruebas de MySql*: usan la base `sr_test` (ver `db/README.md`) y leen la conexión de
   `SR_TEST_MYSQL_USUARIO` (sr_app) y `SR_TEST_MYSQL_CONTRASENA`; sin conexión se saltan.
 - Base local: aplicar `db/migraciones/*.sql` en orden y luego `db/semillas/*.sql` con `mysql`.
+- Instalación real: `sr_base instalar` crea la base, `sr_app` y el administrador inicial y escribe
+  `config.ini`; `sr_base migrar` aplica migraciones nuevas (ver `db/README.md`). Sus pruebas
+  (`InstalacionPrueba.*`) necesitan una cuenta de MySQL que cree bases y usuarios:
+  `SR_TEST_MYSQL_ADMIN_USUARIO` y `SR_TEST_MYSQL_ADMIN_CONTRASENA`; sin ella se saltan.
 
 ## Verificación en Windows (la corre Said)
 El backend se desarrolla y prueba en Linux; Windows lo verifica Said en su PC. Después de cada PR
