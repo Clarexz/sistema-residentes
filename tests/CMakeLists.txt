@@ -18,6 +18,7 @@ if(SR_CON_MYSQL)
     target_sources(sr_tests PRIVATE
         test_mysql_alumnos.cpp
         test_mysql_asesores.cpp
+        test_mysql_busqueda.cpp
         test_mysql_documentos.cpp
         test_mysql_evaluaciones.cpp
         test_mysql_proyectos.cpp
