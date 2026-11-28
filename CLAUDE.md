@@ -19,6 +19,19 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - Linux, solo backend y pruebas: `cmake --preset linux-core && cmake --build --preset linux-core && ctest --preset linux-core`
 - Base local: aplicar `db/migraciones/*.sql` en orden y luego `db/semillas/*.sql` con `mysql`.
 
+## Backend simulado (`modo=mock`)
+- `sr::crearBackend(Config{})` regresa los 10 servicios en memoria con datos de ejemplo; se pierden al cerrar.
+- Usuarios de prueba (uno por rol): `admin`/`admin2026`, `coordinacion`/`coord2026`,
+  `lgarza`/`asesor2026` (asesor interno), `rsalinas`/`asesor2026` (asesor externo),
+  `21580123`/`alumno2026` (alumno). `jperez` está desactivado.
+- Tras 5 contraseñas incorrectas la cuenta se bloquea (`cuenta_bloqueada`); el administrador la
+  desbloquea con `restablecerContrasena`.
+- Documentos: `subir` en el mock no copia el archivo, guarda la ruta original. Los documentos de
+  ejemplo no tienen archivo en disco (`rutaArchivo` responde `archivo`).
+- Estados (RF-13): `Entregado` lo pone la carga; luego `EnRevision`, `ConCorrecciones` (exige
+  observaciones) o `Completado` (final). Las correcciones se entregan como versión nueva, y solo
+  la versión más reciente cambia de estado.
+
 ## Reglas
 - Mensajes al usuario en español. Errores como `Result`, sin excepciones hacia `app/`.
 - SQL solo con consultas preparadas. Nada de contraseñas en el repo (`config.ini` está en `.gitignore`).

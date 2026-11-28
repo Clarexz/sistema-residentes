@@ -16,15 +16,12 @@ TEST(Contrato, ResultErrorTraeCodigoYMensaje) {
     EXPECT_EQ(r.mensaje, "No existe la matrícula.");
 }
 
-TEST(Contrato, CrearBackendNoLanzaExcepciones) {
-    sr::Config config;
-    EXPECT_NO_THROW({
-        auto r = sr::crearBackend(config);
-        // Mientras no exista el mock, debe responder con un error, no con un puntero nulo "exitoso".
-        if (r.ok) {
-            EXPECT_NE(r.valor, nullptr);
-        } else {
-            EXPECT_FALSE(r.mensaje.empty());
-        }
-    });
+TEST(Contrato, CrearBackendMockTraeTodosLosServicios) {
+    sr::Config config;  // modo Mock por omisión
+    auto r = sr::crearBackend(config);
+    ASSERT_TRUE(r.ok) << r.mensaje;
+    ASSERT_NE(r.valor, nullptr);
+    const sr::Backend& b = *r.valor;
+    EXPECT_TRUE(b.auth && b.usuarios && b.alumnos && b.asesores && b.proyectos && b.residencias &&
+                b.documentos && b.evaluaciones && b.busqueda && b.reportes);
 }
