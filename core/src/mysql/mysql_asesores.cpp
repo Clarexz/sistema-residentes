@@ -73,6 +73,12 @@ Result<int64_t> MySqlAsesores::guardar(const Sesion& s, const Asesor& entrada) {
     if (auto m = validarAsesor(a); !m.empty()) return datosInvalidos<int64_t>(m);
 
     return protegido<int64_t>([&]() -> Result<int64_t> {
+        if (a.id != 0) {
+            auto existe = c_->preparar("SELECT 1 FROM asesor WHERE id = ?");
+            existe->setInt64(1, a.id);
+            std::unique_ptr<sql::ResultSet> re(existe->executeQuery());
+            if (!re->next()) return noEncontrado<int64_t>("No se encontró el asesor.");
+        }
         if (!a.numEmpleado.empty()) {
             auto dup = c_->preparar("SELECT 1 FROM asesor WHERE num_empleado = ? AND id <> ?");
             dup->setString(1, a.numEmpleado);
