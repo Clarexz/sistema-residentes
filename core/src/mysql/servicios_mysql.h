@@ -52,6 +52,14 @@ public:
     Result<int64_t> guardar(const Sesion& s, const Asesor& a) override;
 };
 
+class MySqlProyectos : public IProyectoService, BaseMySql {  // RF-04, RF-15
+public:
+    using BaseMySql::BaseMySql;
+    Result<Pagina<Proyecto>> buscar(const Sesion& s, const Filtro& f, bool soloBanco) override;
+    Result<Proyecto> obtener(const Sesion& s, int64_t proyectoId) override;
+    Result<int64_t> guardar(const Sesion& s, const Proyecto& p) override;
+};
+
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);
 Rol rolDeBase(const std::string& s);
