@@ -1,5 +1,6 @@
 # Base de datos
 
+- Cada sentencia termina con `;` al final de su línea, sin comentarios después: las pruebas aplican los archivos partiéndolos así.
 - `migraciones/`: esquema en archivos numerados (`001_esquema.sql`, `002_...sql`). Se aplican en orden y nunca se editan una vez en `main`. La tabla `migracion` registra cuáles ya se aplicaron.
 - `semillas/`: datos iniciales. Se pueden volver a correr sin duplicar nada.
   - `001_catalogos.sql`: formatos oficiales (`tipo_documento`). Va también en la instalación.
