@@ -34,7 +34,6 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   Release y, si existe `installer/setup.iss`, el `setup.exe` como artefacto de la corrida.
 - La primera corrida en Windows compila vcpkg (más de una hora); luego sale de la caché.
 - Aún no compila la interfaz (`SR_BUILD_APP=OFF`): al agregar `app/CMakeLists.txt` hay que sumar Qt.
-Un PR se fusiona solo con la CI en verde.
 
 ## Verificación en Windows (la corre Said)
 La CI ya cubre los pasos de abajo sin MySQL. Said los corre en su PC cuando hace falta lo que la
