@@ -31,3 +31,23 @@ mysql -u root -p sistema_residentes -e "source db/semillas/900_desarrollo.sql"
 La contraseña de `sr_app` va en tu `config.ini` (nunca en el repositorio). La app nunca usa `root` (RNF-10).
 
 Para empezar de cero: `DROP DATABASE sistema_residentes;` y repetir los pasos.
+
+## Instalación en la PC de la universidad (`sr_base`)
+
+`sr_base` (se compila junto con el backend, en `core/herramienta/`) hace todo lo anterior de una vez, sin la semilla de desarrollo. Lo llama el instalador; también se puede correr a mano:
+
+```sh
+# Contraseñas por variable de entorno (o las pide en la terminal):
+#   SR_MYSQL_CONTRASENA = la de root de MySQL;  SR_ADMIN_CONTRASENA = la del administrador inicial
+sr_base instalar --db db --config C:\ProgramData\SistemaResidentes\config.ini ^
+                 --documentos C:\ProgramData\SistemaResidentes\documentos --admin admin
+sr_base migrar --db db    # al actualizar la app: solo aplica las migraciones nuevas
+```
+
+`instalar`:
+1. Crea la base (`utf8mb4_0900_ai_ci`) y el usuario `sr_app@localhost` con una contraseña aleatoria y permisos solo de datos (RNF-10).
+2. Aplica las migraciones que no estén en la tabla `migracion` y las semillas menores a 900.
+3. Crea el administrador inicial si la base no tiene ninguno.
+4. Escribe `config.ini` con `modo=mysql`.
+
+Se puede volver a correr sin perder datos, pero **cada corrida cambia la contraseña de `sr_app`** y reescribe `config.ini`. No lo apuntes a tu `sr_app` de desarrollo: usa `--base` y un `config.ini` aparte.

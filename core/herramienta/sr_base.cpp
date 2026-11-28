@@ -1,0 +1,102 @@
+// sr_base: crea o pone al día la base del Sistema Residentes (fase 4).
+// Lo corre el instalador, o el técnico desde una terminal. Ver docs/manual-tecnico.md.
+//
+//   sr_base instalar --db <carpeta db> --config <config.ini> --documentos <carpeta>
+//                    [--host localhost] [--puerto 3306] [--base sistema_residentes]
+//                    [--usuario-mysql root] [--admin admin]
+//   sr_base migrar   --db <carpeta db> [--host ...] [--puerto ...] [--base ...]
+//                    [--usuario-mysql root]
+//
+// Las contraseñas no van en la línea de comandos (quedarían en el historial):
+//   SR_MYSQL_CONTRASENA  la de la cuenta de MySQL con permisos (root)
+//   SR_ADMIN_CONTRASENA  la del administrador inicial del sistema (solo instalar)
+// Si una no está definida, se pide en la terminal.
+#include <cstdlib>
+#include <iostream>
+#include <map>
+#include <string>
+
+#include "mysql/instalacion.h"
+
+namespace {
+
+int uso() {
+    std::cerr << "Uso:\n"
+                 "  sr_base instalar --db <carpeta> --config <config.ini> --documentos <carpeta>"
+                 " [--host H] [--puerto N] [--base B] [--usuario-mysql U] [--admin U]\n"
+                 "  sr_base migrar --db <carpeta> [--host H] [--puerto N] [--base B]"
+                 " [--usuario-mysql U]\n"
+                 "Contraseñas: SR_MYSQL_CONTRASENA y SR_ADMIN_CONTRASENA (o se piden).\n";
+    return 2;
+}
+
+std::string secreto(const char* variable, const char* pregunta) {
+    if (const char* v = std::getenv(variable)) return v;
+    std::cout << pregunta << ": " << std::flush;
+    std::string r;
+    std::getline(std::cin, r);
+    return r;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) return uso();
+    const std::string comando = argv[1];
+    std::map<std::string, std::string> a;
+    for (int i = 2; i < argc; ++i) {
+        std::string clave = argv[i];
+        if (clave.rfind("--", 0) != 0 || i + 1 >= argc) return uso();
+        a[clave.substr(2)] = argv[++i];
+    }
+
+    sr::mysql::OpcionesInstalacion o;
+    auto leer = [&](const char* clave, std::string& destino) {
+        if (auto it = a.find(clave); it != a.end()) destino = it->second;
+    };
+    leer("db", o.carpetaDb);
+    leer("config", o.rutaConfig);
+    leer("documentos", o.carpetaDocumentos);
+    leer("host", o.host);
+    leer("base", o.base);
+    leer("usuario-mysql", o.usuarioAdminMySql);
+    leer("admin", o.usuarioAdmin);
+    if (auto it = a.find("puerto"); it != a.end()) {
+        try {
+            o.puerto = std::stoi(it->second);
+        } catch (...) {
+            return uso();
+        }
+    }
+
+    if (comando == "instalar") {
+        o.contrasenaAdminMySql = secreto(
+            "SR_MYSQL_CONTRASENA", ("Contraseña de MySQL para " + o.usuarioAdminMySql).c_str());
+        o.contrasenaAdmin =
+            secreto("SR_ADMIN_CONTRASENA",
+                    ("Contraseña del administrador '" + o.usuarioAdmin + "'").c_str());
+        auto r = sr::mysql::instalar(o);
+        if (!r.ok) {
+            std::cerr << "Error (" << r.codigo << "): " << r.mensaje << '\n';
+            return 1;
+        }
+        std::cout << "Base " << o.base
+                  << " lista. Migraciones aplicadas: " << r.valor.migracionesAplicadas.size()
+                  << ". "
+                  << (r.valor.adminCreado ? "Administrador creado." : "Ya había administrador.")
+                  << "\nconfig.ini escrito en " << o.rutaConfig << '\n';
+        return 0;
+    }
+    if (comando == "migrar") {
+        o.contrasenaAdminMySql = secreto(
+            "SR_MYSQL_CONTRASENA", ("Contraseña de MySQL para " + o.usuarioAdminMySql).c_str());
+        auto r = sr::mysql::migrar(o);
+        if (!r.ok) {
+            std::cerr << "Error (" << r.codigo << "): " << r.mensaje << '\n';
+            return 1;
+        }
+        std::cout << "Migraciones aplicadas: " << r.valor.size() << '\n';
+        return 0;
+    }
+    return uso();
+}
