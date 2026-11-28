@@ -1,0 +1,287 @@
+<title>Residencias ITR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@500&display=swap">
+<style>
+/* Vista previa de app/: sidebar marino flotante + área de trabajo con tarjetas; tokens = docs/diseno-interfaz.md */
+:root{
+  --fondo:#F4F7FA;--sup:#FFFFFF;--borde:#E3E8EF;--marino:#1B2A4A;--marino2:#24365E;--sobre-marino:#E9EEF6;--sobre-marino2:#93A3C2;
+  --texto:#141B2B;--texto2:#6B7689;--acento:#D4F24A;--sobre-acento:#141B2B;--aviso:#F2A93B;--error:#E5484D;--detalle:#EEF2F7;
+  --f:"Fira Sans","Segoe UI",system-ui,sans-serif;--mono:"Fira Code",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fondo:#0F1626;--sup:#18223A;--borde:#26324D;--marino:#22335A;--marino2:#2B3F6B;--texto:#E9EEF6;--texto2:#93A0B8;--error:#FF6369;--detalle:#1D2944;color-scheme:dark}}
+:root[data-theme="dark"]{--fondo:#0F1626;--sup:#18223A;--borde:#26324D;--marino:#22335A;--marino2:#2B3F6B;--texto:#E9EEF6;--texto2:#93A0B8;--error:#FF6369;--detalle:#1D2944;color-scheme:dark}
+body{background:var(--fondo);color:var(--texto);font-family:var(--f);font-size:14px;line-height:1.45}
+.mono,.res .q small,.docs .num{font-family:var(--mono);font-size:12px}
+.lbl{font-size:12.5px}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+/* Sidebar */
+.side{background:var(--marino);color:var(--sobre-marino);border-radius:20px;padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:16px;height:calc(100vh - 32px);min-height:560px}
+.perfil{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:16px;border-bottom:1px solid var(--marino2)}
+.ini{display:inline-grid;place-items:center;border-radius:50%;font-weight:600;flex:none}
+.perfil .ini{width:56px;height:56px;background:var(--marino2);font-size:18px}
+.perfil b{font-size:14px;font-weight:600}
+.rol{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--acento);color:var(--sobre-acento);font-weight:600}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{text-align:left;padding:10px 12px;border-radius:12px;color:var(--sobre-marino2);display:flex;gap:10px;align-items:center}
+nav button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav button.on{background:var(--sobre-marino);color:var(--marino);font-weight:600}
+nav button:hover{color:var(--sobre-marino)}
+.okm{margin-top:auto;background:var(--fondo);color:var(--texto);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.okm small{color:var(--texto2);line-height:1.4}
+.okm button{background:var(--marino);color:var(--sobre-marino);border-radius:10px;padding:8px;font-weight:600;font-size:12px}
+/* Main */
+main{min-width:0;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{font-size:28px;font-weight:500;margin:0;margin-right:auto;letter-spacing:-.01em}
+.buscar{background:var(--sup);border:1px solid var(--borde);border-radius:99px;padding:9px 16px;color:var(--texto2);min-width:260px}
+.tema{display:flex;background:var(--sup);border:1px solid var(--borde);border-radius:99px;padding:3px}
+.tema button{padding:5px 12px;border-radius:99px;font-size:12px;color:var(--texto2)}
+.tema button.on{background:var(--acento);color:var(--sobre-acento);font-weight:600}
+.card{background:var(--sup);border:1px solid var(--borde);border-radius:20px;padding:18px}
+.card h3{margin:0 0 12px;font-size:14px;font-weight:600}
+.lbl{color:var(--texto2)}
+.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.p-ok{background:var(--acento);color:var(--sobre-acento)}
+.p-rev{background:var(--aviso);color:#2A1A00}
+.p-obs{background:var(--error);color:#FFFFFF}
+.p-pend{background:var(--detalle);color:var(--texto2)}
+.vista[hidden]{display:none}
+/* Inicio */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{text-align:left;display:flex;flex-direction:column;gap:6px}
+.kpi:hover{border-color:var(--texto2)}
+.kpi .num{font-size:30px;font-weight:500;letter-spacing:-.02em}
+.franja{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mes{display:flex;flex-direction:column;gap:8px;text-align:left;padding:6px;border-radius:12px}
+.mes:hover{background:var(--detalle)}
+.barra{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--detalle)}
+.barra i{display:block;height:100%}
+.b-ok{background:repeating-linear-gradient(-45deg,var(--acento) 0 6px,color-mix(in srgb,var(--acento) 70%,var(--sup)) 6px 9px)}
+.b-rev{background:var(--aviso)}.b-atr{background:var(--error)}
+.pila{display:flex}.pila .ini{width:26px;height:26px;font-size:10px;margin-left:-6px;border:2px solid var(--sup);background:var(--marino);color:var(--sobre-marino)}
+.pila .ini:first-child{margin-left:0}
+.cifras{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;column-gap:10px;font-size:12px;color:var(--texto2)}
+.cifras b{color:var(--texto);font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+.fila{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--borde)}
+.fila:first-of-type{border-top:0}
+.fila .ini{width:34px;height:34px;background:var(--detalle);font-size:12px}
+.fila .q{flex:1;min-width:0}.fila .q b{display:block;font-weight:600}
+.btn{background:var(--marino);color:var(--sobre-marino);padding:7px 14px;border-radius:99px;font-weight:600;font-size:12px}
+.btn.prim{background:var(--acento);color:var(--sobre-acento)}
+.btn.sec{background:var(--sup);color:var(--texto);border:1px solid var(--borde)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal span{padding:6px 0;border-radius:8px}
+.cal .d{color:var(--texto2);font-size:11px}
+.cal .m{background:var(--marino);color:var(--sobre-marino);font-weight:600}
+.cal .hoy{background:var(--acento);color:var(--sobre-acento);font-weight:700}
+.fecha{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--borde)}
+.fecha .dia{width:42px;text-align:center;flex:none}.fecha .dia b{display:block;font-size:18px}
+/* Seguimiento */
+.barra-seg{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:var(--sup);border:1px solid var(--borde);border-radius:99px;padding:4px;flex-wrap:wrap}
+.tabs button{padding:7px 14px;border-radius:99px;display:flex;gap:6px;align-items:center;color:var(--texto2)}
+.tabs button em{font-style:normal;font-size:11px;background:var(--detalle);border-radius:99px;padding:1px 7px;color:var(--texto)}
+.tabs button.on{background:var(--acento);color:var(--sobre-acento);font-weight:600}
+.tabs button.on em{background:var(--sup)}
+.filtro{background:var(--sup);border:1px solid var(--borde);border-radius:99px;padding:8px 14px;color:var(--texto2)}
+.md{background:var(--marino);border-radius:24px;padding:14px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
+.lista{display:flex;flex-direction:column;gap:6px;color:var(--sobre-marino)}
+.lista .cab{padding:6px 8px 10px;font-weight:600;display:flex;justify-content:space-between}
+.lista .cab span{color:var(--sobre-marino2);font-weight:400}
+.res{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;text-align:left;background:color-mix(in srgb,var(--marino2) 55%,transparent);color:var(--sobre-marino)}
+.res:hover{background:var(--marino2)}
+.res.on{background:var(--sobre-marino);color:#141B2B}
+.res .ini{width:34px;height:34px;background:var(--marino);color:var(--sobre-marino);font-size:12px}
+.res .q{flex:1;min-width:0}.res .q b{display:block;font-weight:600}.res .q small{opacity:.7}
+.det{background:var(--sup);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.det-cab{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.det-cab .ini{width:52px;height:52px;background:var(--marino);color:var(--sobre-marino);font-size:17px}
+.det-cab h2{margin:0;font-size:22px;font-weight:500}
+.datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--detalle);border-radius:14px;padding:12px}
+.datos b{display:block;font-weight:600;margin-top:2px}
+.evals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ev{background:var(--detalle);border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center}
+.ev svg{width:54px;height:54px;flex:none}
+.ev .num{font-size:22px;font-weight:600}
+.docs{width:100%;border-collapse:collapse}
+.docs td,.docs th{padding:9px 6px;border-top:1px solid var(--borde);text-align:left}
+.docs th{color:var(--texto2);font-weight:500;font-size:12px;border-top:0}
+.docs tr.sel td{background:var(--detalle)}
+.hist{display:flex;flex-direction:column}
+.hist>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--borde)}
+.hist>div:first-child{border-top:0}
+.hist time{color:var(--texto2);font-family:var(--mono);font-size:12px;padding-top:1px}
+.hist q{display:block;color:var(--texto2);margin-top:2px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:var(--detalle);border-radius:14px;padding:10px}
+.acciones .btn{padding:9px 16px}
+.dos{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.tw{overflow-x:auto}
+@media (max-width:1100px){.md{grid-template-columns:1fr}.cols,.dos{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.side{position:static;height:auto;min-height:0}.okm{margin-top:0}
+  .franja{grid-template-columns:repeat(2,minmax(0,1fr))}.datos{grid-template-columns:repeat(2,minmax(0,1fr))}.evals{grid-template-columns:1fr}.buscar{min-width:0;flex:1}}
+@media (prefers-reduced-motion:no-preference){button{transition:background .15s,color .15s}}
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="perfil">
+      <span class="ini">MR</span>
+      <b>Mtra. Rosa Garza</b>
+      <span class="rol">Coordinadora</span>
+    </div>
+    <nav id="nav">
+      <button class="on" data-v="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+      <button data-v="seguimiento"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></svg>Seguimiento</button>
+      <button><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5"/></svg>Estudiantes</button>
+      <button><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Banco de proyectos</button>
+      <button><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Asesores</button>
+      <button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Fechas</button>
+      <button><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reportes</button>
+    </nav>
+    <div class="okm">
+      <b>Formatos oficiales</b>
+      <small>F24, F31, F37 y demás formatos en OpenKM.</small>
+      <button>Abrir OpenKM</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h1 id="titulo">Inicio</h1>
+      <div class="buscar">Buscar alumno, proyecto, asesor o documento</div>
+      <div class="tema" id="tema"><button data-t="light">Claro</button><button data-t="dark">Oscuro</button></div>
+    </div>
+
+    <!-- INICIO -->
+    <section class="vista" id="v-inicio" style="display:flex;flex-direction:column;gap:18px">
+      <div class="kpis">
+        <button class="card kpi"><span class="lbl">Residentes activos</span><span class="num">48</span><span class="lbl">Ago–Dic 2026</span></button>
+        <button class="card kpi"><span class="lbl">Documentos por revisar</span><span class="num">12</span><span class="pill p-rev" style="align-self:flex-start">3 con más de 5 días</span></button>
+        <button class="card kpi"><span class="lbl">Con observaciones</span><span class="num">7</span><span class="pill p-obs" style="align-self:flex-start">Esperan corrección</span></button>
+        <button class="card kpi"><span class="lbl">Evaluaciones en 7 días</span><span class="num">9</span><span class="lbl">2ª evaluación</span></button>
+      </div>
+
+      <div class="card">
+        <h3>Periodo Ago–Dic 2026 · estado de entregas por mes</h3>
+        <div class="franja" id="franja"></div>
+      </div>
+
+      <div class="cols">
+        <div class="card">
+          <h3>Por revisar · más antiguos primero</h3>
+          <div class="fila"><span class="ini">LH</span><div class="q"><b>Luis Hernández · F37 Reporte preliminar</b><span class="lbl">Ing. Industrial · entregado hace 8 días · v2</span></div><button class="btn">Revisar</button></div>
+          <div class="fila"><span class="ini">AM</span><div class="q"><b>Ana Martínez · F24 Anteproyecto</b><span class="lbl">Ing. en TIC · entregado hace 6 días · v1</span></div><button class="btn">Revisar</button></div>
+          <div class="fila"><span class="ini">JC</span><div class="q"><b>Jorge Cantú · Carta de aceptación</b><span class="lbl">Ing. Industrial · entregado hace 5 días · v1</span></div><button class="btn">Revisar</button></div>
+          <div class="fila"><span class="ini">DR</span><div class="q"><b>Daniela Ríos · F37 Reporte preliminar</b><span class="lbl">Ing. en TIC · entregado hace 3 días · v3</span></div><button class="btn">Revisar</button></div>
+        </div>
+        <div class="card">
+          <h3>Noviembre 2026</h3>
+          <div class="cal" id="cal"></div>
+          <div style="margin-top:12px">
+            <div class="fecha"><div class="dia"><b>2</b><span class="lbl">DIC</span></div><div><b>Entrega 2ª evaluación</b><div class="lbl">Todos los residentes · Ago–Dic</div></div></div>
+            <div class="fecha"><div class="dia"><b>9</b><span class="lbl">DIC</span></div><div><b>Límite reporte final</b><div class="lbl">Ing. Industrial</div></div></div>
+            <div class="fecha"><div class="dia"><b>16</b><span class="lbl">DIC</span></div><div><b>3ª evaluación y cierre</b><div class="lbl">Todos los residentes</div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEGUIMIENTO -->
+    <section class="vista" id="v-seguimiento" hidden style="flex-direction:column;gap:16px">
+      <div class="barra-seg">
+        <div class="tabs" id="tabs">
+          <button>Todos <em>48</em></button><button>Pendientes <em>15</em></button><button class="on">En revisión <em>12</em></button><button>Con observaciones <em>7</em></button><button>Completados <em>14</em></button>
+        </div>
+        <button class="filtro">Carrera: Todas</button><button class="filtro">Periodo: Ago–Dic 2026</button><button class="filtro">Asesor: Todos</button>
+      </div>
+
+      <div class="md">
+        <div class="lista" id="lista">
+          <div class="cab">Residentes en revisión <span>12</span></div>
+        </div>
+
+        <div class="det">
+          <div class="det-cab">
+            <span class="ini">AM</span>
+            <div style="flex:1;min-width:200px">
+              <span class="lbl">Expediente · 20580412</span>
+              <h2>Ana Martínez Salinas</h2>
+              <span class="lbl">Ing. en Tecnologías de la Información y Comunicaciones</span>
+            </div>
+            <span class="pill p-rev">Etapa: Desarrollo</span>
+          </div>
+
+          <div class="datos">
+            <div><span class="lbl">Proyecto</span><b>P-2026-031 · Tablero de mantenimiento</b></div>
+            <div><span class="lbl">Empresa</span><b>Manufacturas del Norte</b></div>
+            <div><span class="lbl">Asesor interno</span><b>Ing. Carlos Treviño</b></div>
+            <div><span class="lbl">Asesor externo</span><b>Lic. Paola Ibarra</b></div>
+          </div>
+
+          <div class="evals">
+            <div class="ev"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--borde)" stroke-width="6"/><circle cx="27" cy="27" r="22" fill="none" stroke="var(--acento)" stroke-width="6" stroke-linecap="round" stroke-dasharray="125.7 138.2" transform="rotate(-90 27 27)"/></svg><div><span class="lbl">1ª evaluación</span><div class="num">91</div><span class="lbl">12 oct · C. Treviño</span></div></div>
+            <div class="ev"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--borde)" stroke-width="6"/><circle cx="27" cy="27" r="22" fill="none" stroke="var(--aviso)" stroke-width="6" stroke-linecap="round" stroke-dasharray="69 138.2" transform="rotate(-90 27 27)"/></svg><div><span class="lbl">2ª evaluación</span><div class="num" style="font-size:15px">Sin capturar</div><span class="lbl">Vence 2 dic</span></div></div>
+            <div class="ev"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--borde)" stroke-width="6"/></svg><div><span class="lbl">3ª evaluación</span><div class="num" style="font-size:15px">Pendiente</div><span class="lbl">16 dic</span></div></div>
+          </div>
+
+          <div class="dos">
+            <div class="tw">
+              <h3 style="margin:0 0 6px;font-size:14px">Documentos</h3>
+              <table class="docs">
+                <tr><th>Formato</th><th>Versión</th><th>Fecha</th><th>Estado</th></tr>
+                <tr><td>F24 Anteproyecto</td><td class="num">v1</td><td class="num">22 nov</td><td><span class="pill p-rev">En revisión</span></td></tr>
+                <tr class="sel"><td>F37 Reporte preliminar</td><td class="num">v2</td><td class="num">18 nov</td><td><span class="pill p-obs">Con observaciones</span></td></tr>
+                <tr><td>Carta de aceptación</td><td class="num">v1</td><td class="num">28 ago</td><td><span class="pill p-ok">Aprobado</span></td></tr>
+                <tr><td>Reporte final</td><td class="num">—</td><td class="num">—</td><td><span class="pill p-pend">Pendiente</span></td></tr>
+              </table>
+            </div>
+            <div>
+              <h3 style="margin:0 0 10px;font-size:14px">Historial · F37 Reporte preliminar</h3>
+              <div class="hist">
+                <div><time>20 nov</time><div><span class="pill p-obs">Con observaciones</span> <span class="lbl">R. Garza</span><q>Falta el cronograma actualizado</q></div></div>
+                <div><time>18 nov</time><div><b>v2 entregada</b><span class="lbl"> · SHA-256 verificado</span></div></div>
+                <div><time>4 nov</time><div><span class="pill p-obs">Con observaciones</span> <span class="lbl">R. Garza</span><q>Corregir objetivos</q></div></div>
+                <div><time>1 nov</time><div><b>v1 entregada</b></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="acciones">
+            <button class="btn sec">Cargar documento</button>
+            <button class="btn sec">Pedir correcciones</button>
+            <button class="btn">Capturar calificación</button>
+            <button class="btn prim">Aprobar F24</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const meses=[["Ago",[30,0,0],[]],["Sep",[26,3,1],["JC"]],["Oct",[22,4,3],["LH","DR","MP"]],["Nov",[18,6,6],["LH","AM","JC","DR","+2"]],["Dic",[0,0,0],[]]];
+document.getElementById("franja").innerHTML=meses.map(([m,[a,r,t],p])=>{const tot=a+r+t||1;
+ return `<button class="mes"><b>${m}</b><div class="barra">${tot>1?`<i class="b-ok" style="width:${a/tot*100}%"></i><i class="b-rev" style="width:${r/tot*100}%"></i><i class="b-atr" style="width:${t/tot*100}%"></i>`:""}</div>${tot>1?`<div class="cifras"><span><b>${a}</b> al corriente</span><span><b>${r}</b> revisión</span><span><b>${t}</b> atrasados</span></div>`:`<span class="lbl">Sin entregas aún</span>`}<div class="pila">${p.map(x=>`<span class="ini">${x}</span>`).join("")}</div></button>`}).join("");
+const cal=document.getElementById("cal");let h="";["L","M","M","J","V","S","D"].forEach(d=>h+=`<span class="d">${d}</span>`);
+h+="<span></span><span></span><span></span><span></span><span></span>";
+for(let d=1;d<=30;d++)h+=`<span class="${d===28?"hoy":[4,12,20].includes(d)?"m":""}">${d}</span>`;cal.innerHTML=h;
+const res=[["AM","Ana Martínez Salinas","20580412 · TIC","p-rev","En revisión",1],["LH","Luis Hernández","20580188 · Industrial","p-rev","En revisión"],["JC","Jorge Cantú","20580233 · Industrial","p-rev","En revisión"],["DR","Daniela Ríos","20580467 · TIC","p-rev","En revisión"],["MP","Mario Peña","20580091 · Industrial","p-rev","En revisión"],["SV","Sofía Villarreal","20580350 · TIC","p-rev","En revisión"]];
+document.getElementById("lista").insertAdjacentHTML("beforeend",res.map(r=>`<button class="res${r[5]?" on":""}"><span class="ini">${r[0]}</span><span class="q"><b>${r[1]}</b><small>${r[2]}</small></span><span class="pill ${r[3]}">${r[4]}</span></button>`).join(""));
+document.querySelectorAll(".res").forEach(b=>b.onclick=()=>{document.querySelectorAll(".res").forEach(x=>x.classList.remove("on"));b.classList.add("on")});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on")});
+function vista(v){document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ document.getElementById("v-inicio").hidden=v!=="inicio";const s=document.getElementById("v-seguimiento");s.hidden=v!=="seguimiento";s.style.display=v==="seguimiento"?"flex":"";
+ document.getElementById("titulo").textContent=v==="inicio"?"Inicio":"Seguimiento";}
+document.querySelectorAll("#nav button[data-v]").forEach(b=>b.onclick=()=>vista(b.dataset.v));
+document.querySelectorAll(".kpi").forEach(b=>b.onclick=()=>vista("seguimiento"));
+document.querySelectorAll(".fila .btn,.mes").forEach(b=>b.onclick=()=>vista("seguimiento"));
+function tema(t){document.documentElement.dataset.theme=t;document.querySelectorAll("#tema button").forEach(b=>b.classList.toggle("on",b.dataset.t===t))}
+const osc=matchMedia("(prefers-color-scheme: dark)").matches;tema(document.documentElement.dataset.theme||(osc?"dark":"light"));
+document.querySelectorAll("#tema button").forEach(b=>b.onclick=()=>tema(b.dataset.t));
+</script>
