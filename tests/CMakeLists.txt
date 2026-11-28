@@ -13,5 +13,11 @@ if(MSVC)
     target_compile_options(sr_tests PRIVATE /utf-8)
 endif()
 
+# Pruebas de MySql*: solo si se compilaron (se saltan solas si no hay servidor).
+if(SR_CON_MYSQL)
+    target_sources(sr_tests PRIVATE test_mysql_usuarios.cpp)
+    target_compile_definitions(sr_tests PRIVATE SR_RAIZ_REPO="${PROJECT_SOURCE_DIR}")
+endif()
+
 include(GoogleTest)
 gtest_discover_tests(sr_tests)
