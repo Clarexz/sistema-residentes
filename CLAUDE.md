@@ -33,9 +33,18 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   las líneas "Interfaz (Said)" las llena Said. Cómo compilarlo y la prueba en la VM limpia están
   en `installer/README.md`; no se puede compilar desde Linux.
 
+## Integración continua (GitHub Actions)
+`.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
+- Linux: `linux-core` con todas las pruebas, incluidas las de MySQL, la instalación y el respaldo.
+- Windows (MSVC): los tres pasos de abajo sin MySQL (esas pruebas se saltan), la compilación
+  Release y, si existe `installer/setup.iss`, el `setup.exe` como artefacto de la corrida.
+- La primera corrida en Windows compila vcpkg (más de una hora); luego sale de la caché.
+- Aún no compila la interfaz (`SR_BUILD_APP=OFF`): al agregar `app/CMakeLists.txt` hay que sumar Qt.
+
 ## Verificación en Windows (la corre Said)
-El backend se desarrolla y prueba en Linux; Windows lo verifica Said en su PC. Después de cada PR
-de backend que toque `vcpkg.json`, `CMakePresets.json` o `core/CMakeLists.txt`:
+La CI ya cubre los pasos de abajo sin MySQL. Said los corre en su PC cuando hace falta lo que la
+CI no ve: las pruebas `MySqlPrueba.*` en Windows, la interfaz o el instalador en una VM. Los pasos,
+después de un PR de backend que toque `vcpkg.json`, `CMakePresets.json` o `core/CMakeLists.txt`:
 1. `cmake --preset windows-debug`: debe terminar con `Servicios MySql*: sí`. La primera vez vcpkg
    compila `mysql-connector-cpp[jdbc]` con el triplet `x64-windows-static-md` (tarda).
 2. `cmake --build --preset windows-debug`: sin errores de enlace (`LNK2019`/`LNK2038`).
