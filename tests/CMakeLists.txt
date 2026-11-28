@@ -26,6 +26,7 @@ if(SR_CON_MYSQL)
         test_mysql_proyectos.cpp
         test_mysql_reportes.cpp
         test_mysql_residencias.cpp
+        test_mysql_respaldo.cpp
         test_mysql_usuarios.cpp
     )
 endif()

@@ -3,6 +3,7 @@
 // No es parte del contrato: la interfaz nunca crea bases ni usuarios de MySQL.
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,10 @@ struct ResultadoInstalacion {
 // instalación (las 9xx son de desarrollo y nunca se aplican), crea el administrador inicial
 // y escribe config.ini. Se puede volver a correr: no borra datos.
 Result<ResultadoInstalacion> instalar(const OpcionesInstalacion& o);
+
+// Conexión con la cuenta de administración de MySQL (sin base seleccionada).
+// Lanza sql::SQLException si no puede conectarse.
+std::unique_ptr<sql::Connection> conectarComoAdmin(const OpcionesInstalacion& o);
 
 // Solo aplica las migraciones pendientes (al instalar una versión nueva de la app).
 Result<std::vector<int>> migrar(const OpcionesInstalacion& o);
