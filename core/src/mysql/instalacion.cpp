@@ -175,6 +175,11 @@ Result<ResultadoInstalacion> instalar(const OpcionesInstalacion& o) {
     if (o.carpetaDocumentos.empty()) {
         return R::error(codigo::kDatosInvalidos, "Indica la carpeta de documentos.");
     }
+    if (!o.contrasenaAdmin.empty()) {
+        if (auto m = comun::validarContrasena(o.contrasenaAdmin); !m.empty()) {
+            return R::error(codigo::kDatosInvalidos, "Administrador inicial: " + m);
+        }
+    }
     std::error_code ec;
     fs::create_directories(comun::rutaDesdeUtf8(o.carpetaDocumentos), ec);
     if (ec) return R::error(codigo::kArchivo, "No se pudo crear la carpeta de documentos.");
@@ -195,6 +200,19 @@ Result<ResultadoInstalacion> instalar(const OpcionesInstalacion& o) {
                     "'");
         st->execute("ALTER USER " + cuenta + " IDENTIFIED BY '" + contrasenaApp + "'");
         st->execute("GRANT SELECT, INSERT, UPDATE, DELETE ON " + base + ".* TO " + cuenta);
+
+        // config.ini se escribe en cuanto cambia la contraseña de la app: si algo falla
+        // después, la app sigue entrando y basta con volver a correr la instalación.
+        r.config.modo = Config::Modo::MySql;
+        r.config.host = o.host;
+        r.config.puerto = o.puerto;
+        r.config.base = o.base;
+        r.config.usuario = o.usuarioApp;
+        r.config.contrasena = contrasenaApp;
+        r.config.carpetaDocumentos = o.carpetaDocumentos;
+        if (auto w = escribirConfig(r.config, o.rutaConfig); !w.ok) {
+            return R::error(w.codigo, w.mensaje);
+        }
 
         con->setSchema(o.base);
         r.migracionesAplicadas = aplicarPendientes(*con, o);
@@ -231,16 +249,6 @@ Result<ResultadoInstalacion> instalar(const OpcionesInstalacion& o) {
             r.adminCreado = true;
         }
 
-        r.config.modo = Config::Modo::MySql;
-        r.config.host = o.host;
-        r.config.puerto = o.puerto;
-        r.config.base = o.base;
-        r.config.usuario = o.usuarioApp;
-        r.config.contrasena = contrasenaApp;
-        r.config.carpetaDocumentos = o.carpetaDocumentos;
-        if (auto w = escribirConfig(r.config, o.rutaConfig); !w.ok) {
-            return R::error(w.codigo, w.mensaje);
-        }
         return R::exito(std::move(r));
     });
 }

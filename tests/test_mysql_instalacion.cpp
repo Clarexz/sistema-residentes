@@ -148,3 +148,21 @@ TEST_F(InstalacionPrueba, ValidaAntesDeTocarNada) {
     mal.contrasenaAdminMySql = "incorrecta";
     EXPECT_EQ(mysql::instalar(mal).codigo, codigo::kSinConexion);
 }
+
+TEST_F(InstalacionPrueba, SiFaltaLaContrasenaDelAdminConfigQuedaAlDia) {
+    auto sin = o;
+    sin.contrasenaAdmin.clear();
+    EXPECT_EQ(mysql::instalar(sin).codigo, codigo::kDatosInvalidos) << "no hay administrador";
+    // La app ya entra con el config.ini escrito, aunque falte el administrador.
+    const std::string ini = leer(carpeta / "config.ini");
+    const auto ini0 = ini.find("contrasena=") + 11;
+    Config c;
+    c.modo = Config::Modo::MySql;
+    c.host = o.host;
+    c.puerto = o.puerto;
+    c.base = o.base;
+    c.usuario = o.usuarioApp;
+    c.contrasena = ini.substr(ini0, ini.find('\n', ini0) - ini0);
+    ASSERT_TRUE(crearBackend(c).ok);
+    ASSERT_TRUE(mysql::instalar(o).ok);
+}
