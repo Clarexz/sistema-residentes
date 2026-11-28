@@ -206,7 +206,7 @@ El entregable es un `SistemaResidentes-Setup-vX.Y.exe` hecho con Inno Setup, com
 
 **Para quien continúe el proyecto**
 
-- En `docs/` quedan el manual de usuario, el manual técnico (cómo compilar, el modelo de datos, el contrato) y el instalador de la última versión.
+- En `docs/` quedan el manual de usuario, el manual técnico (`docs/manual-tecnico.md`: cómo compilar, el modelo de datos, el contrato, instalación y respaldo) y el instalador de la última versión.
 - Como el backend no depende de Qt, una futura versión web puede reutilizar `core/` detrás de un servidor HTTP y la misma base.
 
 **Lista de verificación en la PC de la universidad**
