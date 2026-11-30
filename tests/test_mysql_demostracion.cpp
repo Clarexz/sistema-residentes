@@ -81,6 +81,13 @@ TEST_F(DemostracionPrueba, SeguimientoYPanelIgualQueElMock) {
         EXPECT_EQ(pm.sinEntregar, pb.valor.sinEntregar) << u;
         EXPECT_EQ(pm.atrasados, pb.valor.atrasados) << u;
         EXPECT_EQ(pm.evaluacionesProximas, pb.valor.evaluacionesProximas) << u;
+        EXPECT_EQ(pm.documentosPorRevisar, pb.valor.documentosPorRevisar) << u;
+
+        auto perm = mock->panel->periodos(sm).valor;
+        auto perb = b->panel->periodos(sb);
+        ASSERT_TRUE(perb.ok) << perb.mensaje;
+        EXPECT_EQ(perm.lista, perb.valor.lista) << u;
+        EXPECT_EQ(perm.vigente, perb.valor.vigente) << u;
 
         auto am = mock->panel->avancePorMes(sm, "AGO-DIC 2026").valor;
         auto ab = b->panel->avancePorMes(sb, "AGO-DIC 2026").valor;
@@ -91,6 +98,7 @@ TEST_F(DemostracionPrueba, SeguimientoYPanelIgualQueElMock) {
             EXPECT_EQ(am[i].alCorriente, ab[i].alCorriente) << am[i].mes;
             EXPECT_EQ(am[i].porRevisar, ab[i].porRevisar) << am[i].mes;
             EXPECT_EQ(am[i].matriculasAtrasados, ab[i].matriculasAtrasados) << am[i].mes;
+            EXPECT_EQ(am[i].nombresAtrasados, ab[i].nombresAtrasados) << am[i].mes;
         }
     }
 }

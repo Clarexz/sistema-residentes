@@ -143,6 +143,7 @@ TEST_F(MySqlPanelPrueba, ResumenDelPanel) {
     EXPECT_EQ(p.valor.terminados, 0);
     EXPECT_EQ(p.valor.atrasados, 1);
     EXPECT_EQ(p.valor.evaluacionesProximas, 1) << "solo A tiene asesor y le falta la 1.ª";
+    EXPECT_EQ(p.valor.documentosPorRevisar, 1) << "A entregó; la de B regresó con correcciones";
 
     ASSERT_TRUE(b->evaluaciones->registrar(a, {0, resA, 1, asesor, 90, "", hoy}).ok);
     EXPECT_EQ(b->panel->resumen(a, kPeriodo).valor.evaluacionesProximas, 0);
@@ -156,7 +157,25 @@ TEST_F(MySqlPanelPrueba, AvancePorMes) {
     EXPECT_FALSE(m.valor[0].futuro);
     EXPECT_EQ(m.valor[0].atrasados, 1);
     EXPECT_EQ(m.valor[0].matriculasAtrasados, std::vector<std::string>{"21000003"});
+    EXPECT_EQ(m.valor[0].nombresAtrasados, std::vector<std::string>{"Alumno 21000003"});
     EXPECT_EQ(m.valor[0].porRevisar, 2) << "A y B entregaron, sin completar";
     EXPECT_TRUE(m.valor[1].futuro);
     EXPECT_EQ(b->panel->avancePorMes(a, "").codigo, codigo::kDatosInvalidos);
+}
+
+TEST_F(MySqlPanelPrueba, Periodos) {
+    ASSERT_TRUE(b->residencias
+                    ->guardarFecha(a, {0, 0, "ENE-JUN 2020", "Entrega", "2020-03-01", "Vieja", 0,
+                                       0})
+                    .ok);
+    auto p = b->panel->periodos(a);
+    ASSERT_TRUE(p.ok) << p.mensaje;
+    EXPECT_EQ(p.valor.lista, (std::vector<std::string>{kPeriodo, "ENE-JUN 2020"}));
+    EXPECT_EQ(p.valor.vigente, kPeriodo);
+
+    Sesion s = b->auth->iniciarSesion("asesor", "asesor2026").valor;
+    auto pa = b->panel->periodos(s);
+    ASSERT_TRUE(pa.ok) << pa.mensaje;
+    EXPECT_EQ(pa.valor.lista, std::vector<std::string>{kPeriodo})
+        << "un asesor solo ve los periodos de sus residencias";
 }

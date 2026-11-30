@@ -62,12 +62,15 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Seguimiento e Inicio (contrato v2): `residencias->buscar(FiltroSeguimiento)` y `panel`. El estado
   agregado (`EstadoSeguimiento`) y los contadores salen de `core/src/comun/seguimiento.h`, igual en
   los dos modos. Un asesor solo ve sus residencias (`Sesion::asesorId`) y un alumno solo la suya.
+- Contrato v3 (`panel`): `periodos` da la lista de periodos y el vigente (el que tiene fechas que
+  abarcan hoy; si no, el próximo; si no, el último). `resumen` con periodo vacío cuenta todos y
+  `avancePorMes` exige periodo. `documentosPorRevisar` cuenta documentos; `porRevisar`, residencias.
 - Una fecha con `tipoDocumentoId` es fecha límite de ese formato (si pasó y no hay entrega, la
   residencia va `atrasado`); con `numeroEvaluacion` es el cierre de esa evaluación. En el mock,
   `lgarza` es el asesor 1 y `rsalinas` el asesor 3.
 
 ## Backend real (`modo=mysql`)
-- Los 11 servicios del contrato v2 están implementados contra MySQL (RF-01 a RF-19, más Seguimiento
+- Los 11 servicios del contrato v3 están implementados contra MySQL (RF-01 a RF-19, más Seguimiento
   e Inicio). Cambiar `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y
   mensajes que el mock.
 - Seguimiento e Inicio cargan las residencias del periodo en pocas consultas (`cargarSeguimiento`)

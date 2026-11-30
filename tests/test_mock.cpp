@@ -1,5 +1,6 @@
 // Pruebas del backend simulado: que se comporte como se espera del backend real,
 // para que la interfaz no tenga sorpresas al cambiar a modo=mysql.
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -303,6 +304,24 @@ TEST_F(MockTest, PanelCuentaLoMismoQueLaLista) {
     ASSERT_TRUE(meses.ok) << meses.mensaje;
     EXPECT_EQ(meses.valor.front().mes, "2026-08");
     EXPECT_EQ(b->panel->avancePorMes(coordinacion(), "").codigo, codigo::kDatosInvalidos);
+}
+
+TEST_F(MockTest, PeriodosYDocumentosPorRevisar) {
+    auto p = b->panel->periodos(coordinacion());
+    ASSERT_TRUE(p.ok) << p.mensaje;
+    ASSERT_FALSE(p.valor.lista.empty());
+    EXPECT_FALSE(p.valor.vigente.empty());
+    EXPECT_NE(std::find(p.valor.lista.begin(), p.valor.lista.end(), "AGO-DIC 2026"),
+              p.valor.lista.end());
+
+    auto r = b->panel->resumen(coordinacion(), "AGO-DIC 2026");
+    ASSERT_TRUE(r.ok);
+    EXPECT_GE(r.valor.documentosPorRevisar, r.valor.porRevisar)
+        << "cada residencia por revisar tiene al menos un documento por revisar";
+    auto meses = b->panel->avancePorMes(coordinacion(), "AGO-DIC 2026").valor;
+    for (const auto& m : meses) {
+        EXPECT_EQ(m.matriculasAtrasados.size(), m.nombresAtrasados.size()) << m.mes;
+    }
 }
 
 TEST_F(MockTest, FechaLigadaAFormatoInexistenteNoSeGuarda) {
