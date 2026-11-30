@@ -11,7 +11,8 @@ struct Contexto {
     std::shared_ptr<sr::Backend> backend;
     sr::Sesion sesion;
     QDate hoy = QDate::currentDate();
-    // El contrato aún no expone el periodo vigente; se calcula por fecha (ver PR #14, punto 3).
+    // Periodo vigente: lo da el backend (IPanelService::periodos, contrato v3) al abrir la sesión.
+    // Si no hay ninguno registrado, se calcula por la fecha.
     QString periodo = conv::periodoDe(QDate::currentDate());
 
     std::string periodoStd() const { return conv::s(periodo); }

@@ -82,23 +82,17 @@ void PantallaInicio::recargar() {
     }
 
     QStringList partes;
-    if (p.porRevisar > 0)
-        partes << "<b>" + conv::plural(p.porRevisar, "residente", "residentes") + "</b> con documentos esperando tu revisión";
+    if (p.documentosPorRevisar > 0)
+        partes << "<b>" + conv::plural(p.documentosPorRevisar, "documento", "documentos") + "</b> esperando tu revisión";
     if (p.evaluacionesProximas > 0)
         partes << "<b>" + conv::plural(p.evaluacionesProximas, "evaluación", "evaluaciones") + "</b> por cerrar esta semana";
     resumen_->setText(partes.isEmpty() ? QStringLiteral("No tienes pendientes urgentes. Todo va al día.")
                                        : "Tienes " + partes.join(" y ") + ".");
 
-    // Lista para la cola y para saber el nombre de los atrasados
-    sr::FiltroSeguimiento todos;
-    todos.periodo = periodo;
-    todos.base.porPagina = 500;
-    std::map<std::string, std::string> nombres;
-    if (auto rt = be.residencias->buscar(s, todos); rt.ok)
-        for (const auto& r : rt.valor.elementos) nombres[r.matricula] = r.nombre;
-
     int masDe5 = 0;
-    sr::FiltroSeguimiento fr = todos;
+    sr::FiltroSeguimiento fr;
+    fr.periodo = periodo;
+    fr.base.porPagina = 500;
     fr.estado = EstadoSeguimiento::PorRevisar;
     auto rc = be.residencias->buscar(s, fr);
     if (rc.ok)
@@ -110,10 +104,11 @@ void PantallaInicio::recargar() {
     auto ir = [this](EstadoSeguimiento e, bool atrasados = false) {
         return [this, e, atrasados] { emit abrirSeguimiento({e, 0, atrasados}); };
     };
-    tareas->addWidget(tarjetaTarea("file-text", p.porRevisar ? "aviso" : "", p.porRevisar, "residentes",
-                                   "Tienen documentos que esperan tu revisión",
-                                   masDe5 ? conv::plural(masDe5, "lleva", "llevan") + " más de 5 días"
-                                          : "Ninguno lleva más de 5 días",
+    tareas->addWidget(tarjetaTarea("file-text", p.documentosPorRevisar ? "aviso" : "", p.documentosPorRevisar,
+                                   p.documentosPorRevisar == 1 ? "documento" : "documentos",
+                                   "Esperan que los revises y apruebes",
+                                   masDe5 ? conv::plural(masDe5, "residente espera", "residentes esperan") + " más de 5 días"
+                                          : "Nadie espera más de 5 días",
                                    "Revisar", ir(EstadoSeguimiento::PorRevisar)),
                       0, 0);
     tareas->addWidget(tarjetaTarea("triangle-alert", p.atrasados ? "error" : "", p.atrasados,
@@ -137,7 +132,7 @@ void PantallaInicio::recargar() {
 
     // 2. Avance por mes
     if (auto ra = be.panel->avancePorMes(s, periodo); ra.ok)
-        contenido_->addWidget(avance(ra.valor, nombres));
+        contenido_->addWidget(avance(ra.valor));
 
     // 3. Cola + fechas
     auto* fila = new QHBoxLayout;
@@ -178,8 +173,7 @@ QWidget* PantallaInicio::tarjetaTarea(const QString& icono, const QString& varia
     return t;
 }
 
-QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses,
-                                const std::map<std::string, std::string>& nombres) {
+QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
     auto* t = new ui::Tarjeta("¿Cómo van las entregas este periodo?",
                               "Cada barra es un mes con fechas de entrega. Pulsa un mes para ver a sus residentes.");
     int ok = 0, rev = 0, atr = 0;
@@ -232,10 +226,11 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses,
         der->addStretch(1);
         if (m.atrasados > 0) {
             QStringList ini;
-            for (size_t i = 0; i < m.matriculasAtrasados.size() && i < 3; ++i) {
-                auto it = nombres.find(m.matriculasAtrasados[i]);
-                ini << conv::iniciales(it != nombres.end() ? conv::q(it->second) : conv::q(m.matriculasAtrasados[i]));
-            }
+            for (size_t i = 0; i < m.nombresAtrasados.size() && i < 3; ++i)
+                ini << conv::iniciales(conv::q(m.nombresAtrasados[i]));
+            QStringList todos;
+            for (const auto& n : m.nombresAtrasados) todos << conv::nombreCorto(conv::q(n));
+            fila->setToolTip("Atrasados: " + todos.join(", "));
             der->addWidget(new ui::GrupoIniciales(ini, m.atrasados - static_cast<int>(ini.size()), fila));
             der->addWidget(ui::etiqueta(conv::plural(m.atrasados, "atrasado", "atrasados"), "min", fila));
         } else {

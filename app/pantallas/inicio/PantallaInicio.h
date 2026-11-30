@@ -16,8 +16,7 @@ private:
     QWidget* tarjetaTarea(const QString& icono, const QString& variante, int cifra,
                           const QString& unidad, const QString& frase, const QString& pie,
                           const QString& accion, std::function<void()> alPulsar);
-    QWidget* avance(const std::vector<sr::AvanceMes>& meses,
-                    const std::map<std::string, std::string>& nombres);
+    QWidget* avance(const std::vector<sr::AvanceMes>& meses);
     QWidget* cola(const std::vector<sr::ResumenResidencia>& filas, int64_t total);
     QWidget* fechas(const std::vector<sr::FechaActividad>& proximas);
 

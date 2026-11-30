@@ -49,6 +49,8 @@ int main(int argc, char* argv[]) {
     Contexto ctx;
     ctx.backend = backend.valor;
     ctx.sesion = sesion.valor;
+    if (auto p = ctx.backend->panel->periodos(ctx.sesion); p.ok && !p.valor.vigente.empty())
+        ctx.periodo = QString::fromStdString(p.valor.vigente);
     VentanaPrincipal ventana(std::move(ctx));
     QObject::connect(&ventana, &VentanaPrincipal::cerrarSesion, &app, &QApplication::quit);
 
