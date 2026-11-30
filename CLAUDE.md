@@ -30,16 +30,19 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   `sr_base restaurar` (con root; prueba la huella y carga en una base temporal antes de cambiar
   nada). Sus pruebas (`RespaldoPrueba.*`) necesitan `mysqldump` en el PATH o `SR_TEST_MYSQLDUMP`.
 - Instalador: `installer/setup.iss` (Inno Setup 6.3+). La parte de MySQL y `sr_base` es de Caleb;
-  las líneas "Interfaz (Said)" las llena Said. Cómo compilarlo y la prueba en la VM limpia están
+  las líneas "Interfaz (Said)" copian `build\windows-release\app\Release\` (la app y lo que deja
+  `windeployqt`) y crean los accesos directos con la carpeta de datos como carpeta de trabajo, para
+  que la app encuentre `C:\ProgramData\SistemaResidentes\config.ini`. Cómo compilarlo y la prueba en la VM limpia están
   en `installer/README.md`; no se puede compilar desde Linux.
 
 ## Integración continua (GitHub Actions)
 `.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
 - Linux: `linux-core` con todas las pruebas, incluidas las de MySQL, la instalación y el respaldo.
-- Windows (MSVC): los tres pasos de abajo sin MySQL (esas pruebas se saltan), la compilación
-  Release y, si existe `installer/setup.iss`, el `setup.exe` como artefacto de la corrida.
+- Windows (MSVC): los tres pasos de abajo sin MySQL (esas pruebas se saltan) y la compilación
+  Release con la interfaz (Qt 6.8.3 con `install-qt-action`). Abre la app con `--captura` y sube las
+  imágenes como artefacto `capturas`; si existe `installer/setup.iss`, también el `setup.exe`
+  (artefacto `instalador`).
 - La primera corrida en Windows compila vcpkg (más de una hora); luego sale de la caché.
-- Aún no compila la interfaz (`SR_BUILD_APP=OFF`): al agregar `app/CMakeLists.txt` hay que sumar Qt.
 
 ## Verificación en Windows (la corre Said)
 La CI ya cubre los pasos de abajo sin MySQL. Said los corre en su PC cuando hace falta lo que la
