@@ -161,6 +161,69 @@ ResumenPanel resumirPanel(const std::vector<ResumenResidencia>& filas, int proxi
     return p;
 }
 
+int documentosPorRevisar(const std::vector<DatosSeguimiento>& datos) {
+    int total = 0;
+    for (const auto& d : datos) {
+        for (const auto& e : d.ultimas) {
+            if (esperaRevision(e.estado)) ++total;
+        }
+    }
+    return total;
+}
+
+bool veTodasLasResidencias(Rol rol) {
+    return rol != Rol::AsesorInterno && rol != Rol::AsesorExterno && rol != Rol::Alumno;
+}
+
+Periodos periodosDe(const std::vector<std::string>& nombres,
+                    const std::vector<FechaDePeriodo>& fechas, const std::string& hoy) {
+    struct Rango {
+        std::string nombre, primera, ultima;
+    };
+    std::map<std::string, Rango> rangos;
+    for (const auto& n : nombres) {
+        const std::string p = recortar(n);
+        if (!p.empty()) rangos[p].nombre = p;
+    }
+    for (const auto& f : fechas) {
+        auto it = rangos.find(recortar(f.periodo));
+        if (it == rangos.end() || f.fecha.empty()) continue;
+        Rango& r = it->second;
+        if (r.primera.empty() || f.fecha < r.primera) r.primera = f.fecha;
+        if (r.ultima.empty() || f.fecha > r.ultima) r.ultima = f.fecha;
+    }
+
+    std::vector<Rango> orden;
+    for (auto& [nombre, r] : rangos) orden.push_back(r);
+    std::sort(orden.begin(), orden.end(), [](const Rango& a, const Rango& b) {
+        if (a.primera.empty() != b.primera.empty()) return b.primera.empty();  // sin fechas al final
+        if (a.primera != b.primera) return a.primera > b.primera;  // el más reciente primero
+        return normalizar(a.nombre) < normalizar(b.nombre);
+    });
+
+    Periodos p;
+    for (const auto& r : orden) p.lista.push_back(r.nombre);
+    const Rango* enCurso = nullptr;
+    const Rango* proximo = nullptr;
+    const Rango* anterior = nullptr;
+    for (const auto& r : orden) {
+        if (r.primera.empty()) continue;
+        if (r.primera <= hoy && hoy <= r.ultima) {
+            if (!enCurso || r.primera > enCurso->primera) enCurso = &r;
+        } else if (r.primera > hoy) {
+            if (!proximo || r.primera < proximo->primera) proximo = &r;
+        } else if (!anterior || r.ultima > anterior->ultima) {
+            anterior = &r;
+        }
+    }
+    if (const Rango* v = enCurso ? enCurso : proximo ? proximo : anterior) {
+        p.vigente = v->nombre;
+    } else if (!p.lista.empty()) {
+        p.vigente = p.lista.front();
+    }
+    return p;
+}
+
 std::vector<AvanceMes> avancePorMes(const std::vector<DatosSeguimiento>& datos,
                                     const std::vector<FechaActividad>& generales,
                                     const std::string& hoy) {
@@ -199,6 +262,7 @@ std::vector<AvanceMes> avancePorMes(const std::vector<DatosSeguimiento>& datos,
             if (faltaAlguna) {
                 ++m.atrasados;
                 m.matriculasAtrasados.push_back(d.residencia.matricula);
+                m.nombresAtrasados.push_back(d.nombre);
             } else if (todasCompletas) {
                 ++m.alCorriente;
             } else {

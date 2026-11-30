@@ -161,8 +161,24 @@ Result<ResumenPanel> MockPanel::resumen(const Sesion& s, const std::string& peri
     const auto datos = datosDeSeguimiento(*d_, s, recortar(periodo));
     std::vector<ResumenResidencia> filas;
     for (const auto& x : datos) filas.push_back(resumir(x, d_->tiposDocumento, hoy));
-    return Result<ResumenPanel>::exito(
-        resumirPanel(filas, evaluacionesProximas(datos, d_->evaluaciones, s.asesorId, hoy)));
+    ResumenPanel p =
+        resumirPanel(filas, evaluacionesProximas(datos, d_->evaluaciones, s.asesorId, hoy));
+    p.documentosPorRevisar = documentosPorRevisar(datos);
+    return Result<ResumenPanel>::exito(p);
+}
+
+Result<Periodos> MockPanel::periodos(const Sesion& s) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<Periodos>();
+    std::vector<std::string> nombres;
+    for (const auto& r : d_->residencias) {
+        if (puedeVerResidencia(s, r)) nombres.push_back(r.periodo);
+    }
+    std::vector<FechaDePeriodo> fechas;
+    for (const auto& f : d_->fechas) {
+        if (f.residenciaId == 0 && veTodasLasResidencias(s.rol)) nombres.push_back(f.periodo);
+        fechas.push_back({f.periodo, f.fecha});
+    }
+    return Result<Periodos>::exito(periodosDe(nombres, fechas, ahora().substr(0, 10)));
 }
 
 Result<std::vector<AvanceMes>> MockPanel::avancePorMes(const Sesion& s,

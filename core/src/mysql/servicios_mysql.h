@@ -119,6 +119,7 @@ public:
     Result<ResumenPanel> resumen(const Sesion& s, const std::string& periodo) override;
     Result<std::vector<AvanceMes>> avancePorMes(const Sesion& s,
                                                 const std::string& periodo) override;
+    Result<Periodos> periodos(const Sesion& s) override;
 };
 
 // Lectura compartida entre servicios (definidas en mysql_documentos.cpp).

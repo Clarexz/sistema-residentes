@@ -9,7 +9,7 @@
 //  - Cualquier cambio a este archivo va en un PR propio con etiqueta "contrato"
 //    y lo aprueban Caleb y Said. El mock se actualiza en el mismo PR.
 //
-// Versión del contrato: 2 (cambios respecto a la 1 marcados con "v2").
+// Versión del contrato: 3 (cambios marcados con "v2" respecto a la 1 y con "v3" respecto a la 2).
 #pragma once
 
 #include <cstdint>
@@ -20,7 +20,7 @@
 
 namespace sr {
 
-inline constexpr int kVersionContrato = 2;
+inline constexpr int kVersionContrato = 3;
 
 // ---------------------------------------------------------------------------
 // Resultado de cada operación
@@ -287,6 +287,9 @@ struct ResumenPanel {
     int terminados = 0;
     int atrasados = 0;             // con atrasado == true
     int evaluacionesProximas = 0;  // calificaciones que faltan con cierre en los próximos 7 días
+    // v3. Documentos (no residencias) que esperan revisión: la última versión de cada formato
+    // en Entregado o EnRevision. porRevisar cuenta residencias; este, documentos.
+    int documentosPorRevisar = 0;
 };
 
 // v2. Una fila de "¿Cómo van las entregas este periodo?". Un mes es el de alguna fecha límite
@@ -299,6 +302,16 @@ struct AvanceMes {
     int porRevisar = 0;   // todos entregados, alguno sin completar
     int atrasados = 0;    // alguno sin entregar
     std::vector<std::string> matriculasAtrasados;
+    std::vector<std::string> nombresAtrasados;  // v3: en el mismo orden que matriculasAtrasados
+};
+
+// v3. Periodos que la sesión puede consultar y cuál mostrar al abrir Inicio o Seguimiento.
+struct Periodos {
+    // Del más reciente al más antiguo, según sus fechas; los que no tienen fechas van al final.
+    std::vector<std::string> lista;
+    // El periodo cuyas fechas (de la primera a la última) incluyen hoy. Si ninguno, el próximo
+    // en empezar; si tampoco, el que terminó más recientemente. Vacío si no hay periodos.
+    std::string vigente;
 };
 
 struct TablaReporte {  // RF-17: la interfaz la muestra y la exporta a CSV
@@ -421,9 +434,14 @@ public:
 class IPanelService {  // v2: Inicio (RF-06, RF-07, RF-11, RF-12)
 public:
     virtual ~IPanelService() = default;
+    // periodo vacío = todos los periodos que ve la sesión.
     virtual Result<ResumenPanel> resumen(const Sesion& s, const std::string& periodo) = 0;
+    // periodo es obligatorio (sin él responde datos_invalidos).
     virtual Result<std::vector<AvanceMes>> avancePorMes(const Sesion& s,
                                                         const std::string& periodo) = 0;
+    // v3. Coordinación y administración ven todos los periodos; un asesor o un alumno, solo los
+    // de sus residencias.
+    virtual Result<Periodos> periodos(const Sesion& s) = 0;
 };
 
 class IReporteService {  // RF-17

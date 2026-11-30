@@ -40,8 +40,10 @@ Result<ResumenPanel> MySqlPanel::resumen(const Sesion& s, const std::string& per
             e.asesorId = rs->getInt64("asesor_id");
             evaluaciones.push_back(e);
         }
-        return Result<ResumenPanel>::exito(
-            resumirPanel(filas, evaluacionesProximas(datos, evaluaciones, s.asesorId, hoy)));
+        ResumenPanel r =
+            resumirPanel(filas, evaluacionesProximas(datos, evaluaciones, s.asesorId, hoy));
+        r.documentosPorRevisar = documentosPorRevisar(datos);
+        return Result<ResumenPanel>::exito(r);
     });
 }
 
@@ -68,6 +70,29 @@ Result<std::vector<AvanceMes>> MySqlPanel::avancePorMes(const Sesion& s,
         rs.reset();
         return R::exito(
             comun::avancePorMes(cargarSeguimiento(*c_, s, p), generales, ahora().substr(0, 10)));
+    });
+}
+
+Result<Periodos> MySqlPanel::periodos(const Sesion& s) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<Periodos>();
+    return protegido<Periodos>([&]() -> Result<Periodos> {
+        // Las residencias que ve la sesión salen de cargarSeguimiento, con la misma regla que
+        // Seguimiento (un asesor las suyas, un alumno la propia).
+        std::vector<std::string> nombres;
+        for (const auto& d : cargarSeguimiento(*c_, s, "")) nombres.push_back(d.residencia.periodo);
+        std::vector<FechaDePeriodo> fechas;
+        auto ps = c_->preparar(
+            "SELECT periodo, residencia_id, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha "
+            "FROM fecha_actividad");
+        std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+        while (rs->next()) {
+            const std::string periodo = texto(*rs, "periodo");
+            if (id(*rs, "residencia_id") == 0 && veTodasLasResidencias(s.rol)) {
+                nombres.push_back(periodo);
+            }
+            fechas.push_back({periodo, texto(*rs, "fecha")});
+        }
+        return Result<Periodos>::exito(periodosDe(nombres, fechas, ahora().substr(0, 10)));
     });
 }
 
