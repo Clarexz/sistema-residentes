@@ -84,10 +84,49 @@ jobs:
       - name: Pruebas (las de MySQL se saltan sin servidor)
         run: ctest --preset windows-debug
 
-      - name: Compilar (Release)
+      # Qt solo para la interfaz; el Debug de arriba compila y prueba el backend sin ella.
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Compilar (Release, con la interfaz)
+        shell: pwsh
         run: |
-          cmake --preset windows-release -DSR_BUILD_APP=OFF
+          cmake --preset windows-release -DSR_BUILD_APP=ON "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "cmake falló ($LASTEXITCODE)" }
           cmake --build --preset windows-release
+          if ($LASTEXITCODE -ne 0) { throw "La compilación falló ($LASTEXITCODE)" }
+          # windeployqt (en app/CMakeLists.txt) deja las DLL de Qt junto al .exe.
+          foreach ($f in 'SistemaResidentes.exe', 'Qt6Core.dll', 'Qt6Widgets.dll', 'Qt6Svg.dll',
+                         'platforms\qwindows.dll') {
+            if (-not (Test-Path "build\windows-release\app\Release\$f")) { throw "Falta $f" }
+          }
+
+      # La app abre con el backend simulado (no hay config.ini aquí), guarda una imagen de cada
+      # pantalla y sale. Si truena o se queda colgada, el paso falla.
+      - name: La interfaz abre
+        shell: pwsh
+        run: |
+          $p = Start-Process -PassThru -FilePath build\windows-release\app\Release\SistemaResidentes.exe `
+                 -ArgumentList '--captura', "$PWD\capturas"
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'La app no terminó en 2 minutos.' }
+          if ($p.ExitCode -ne 0) { throw "La app salió con $($p.ExitCode)" }
+          $n = (Get-ChildItem capturas -Filter *.png -ErrorAction SilentlyContinue).Count
+          if ($n -eq 0) { throw 'La app no guardó ninguna captura.' }
+          "Capturas: $n"
+
+      - name: Subir capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas/*.png
+          if-no-files-found: ignore
 
       - name: sr_base responde
         shell: pwsh

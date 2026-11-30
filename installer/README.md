@@ -29,7 +29,11 @@ Compilar: `iscc installer\setup.iss`.
 ## Prueba en la máquina virtual limpia (Windows 10/11)
 - [ ] Sin MySQL: el instalador avisa y no instala nada.
 - [ ] Con MySQL 8.4 (MSI): instala; `instalacion.log` termina con "Administrador creado."
-- [ ] La app entra con `admin` y la contraseña elegida; `config.ini` dice `modo=mysql`.
+- [ ] Los accesos directos (menú Inicio y escritorio) abren la app sin pedir DLL de Qt ni del
+      redistribuible de Visual C++.
+- [ ] La app entra con `admin` y la contraseña elegida; `config.ini` dice `modo=mysql`. (Necesita
+      la pantalla de login; mientras no exista, abrirla con `--usuario admin --contrasena ...`.)
+- [ ] A 125 % y 150 % de escala de pantalla el texto y los íconos se ven nítidos.
 - [ ] `C:\ProgramData\SistemaResidentes\respaldo.cmd` con doble clic crea un respaldo en la
       carpeta elegida; la tarea aparece en el Programador de tareas.
 - [ ] Restaurar ese respaldo con `sr_base restaurar` (ver `db\README.md`).

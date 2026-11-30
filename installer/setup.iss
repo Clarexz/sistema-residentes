@@ -48,20 +48,25 @@ Source: "..\db\semillas\0*.sql"; DestDir: "{app}\db\semillas"; Flags: ignorevers
 ; Redistribuible de Visual C++ 2015-2022 x64 (installer\terceros\, no va en el repo).
 Source: "terceros\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: FaltaVCRedist
 ; --- Interfaz (Said) ---
-; Source: "{#Build}\app\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+; La app y lo que windeployqt dejó junto a ella (DLL de Qt y plugins).
+Source: "{#Build}\app\Release\*"; DestDir: "{app}"; Excludes: "*.pdb,*.ilk,*.exp,*.lib"; \
+    Flags: ignoreversion recursesubdirs
 
 [Icons]
 ; --- Interfaz (Said) ---
-; Name: "{autoprograms}\Sistema Residentes"; Filename: "{app}\SistemaResidentes.exe"
-; Name: "{autodesktop}\Sistema Residentes"; Filename: "{app}\SistemaResidentes.exe"
+; La app busca config.ini en la carpeta de trabajo; el instalador lo escribe en la de datos.
+Name: "{autoprograms}\Sistema Residentes"; Filename: "{app}\SistemaResidentes.exe"; \
+    WorkingDir: "{commonappdata}\SistemaResidentes"
+Name: "{autodesktop}\Sistema Residentes"; Filename: "{app}\SistemaResidentes.exe"; \
+    WorkingDir: "{commonappdata}\SistemaResidentes"
 
 [Run]
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; \
     StatusMsg: "Instalando el redistribuible de Visual C++..."; Flags: waituntilterminated; \
     Check: FaltaVCRedist
 ; --- Interfaz (Said) ---
-; Filename: "{app}\SistemaResidentes.exe"; Description: "Abrir Sistema Residentes"; \
-;     Flags: nowait postinstall skipifsilent
+Filename: "{app}\SistemaResidentes.exe"; Description: "Abrir Sistema Residentes"; \
+    WorkingDir: "{commonappdata}\SistemaResidentes"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""SistemaResidentes\Respaldo diario"" /F"; \
