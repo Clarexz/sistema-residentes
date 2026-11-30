@@ -26,6 +26,9 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   `config.ini`; `sr_base migrar` aplica migraciones nuevas (ver `db/README.md`). Sus pruebas
   (`InstalacionPrueba.*`) necesitan una cuenta de MySQL que cree bases y usuarios:
   `SR_TEST_MYSQL_ADMIN_USUARIO` y `SR_TEST_MYSQL_ADMIN_CONTRASENA`; sin ella se saltan.
+- Respaldo: `sr_base respaldar` (mysqldump + carpeta de documentos, con el usuario de la app) y
+  `sr_base restaurar` (con root; prueba la huella y carga en una base temporal antes de cambiar
+  nada). Sus pruebas (`RespaldoPrueba.*`) necesitan `mysqldump` en el PATH o `SR_TEST_MYSQLDUMP`.
 
 ## Integración continua (GitHub Actions)
 `.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:

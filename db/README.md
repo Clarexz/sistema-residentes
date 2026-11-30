@@ -69,3 +69,26 @@ sr_base migrar --db db    # al actualizar la app: solo aplica las migraciones nu
 4. Escribe `config.ini` con `modo=mysql`.
 
 Se puede volver a correr sin perder datos, pero **cada corrida cambia la contraseña de `sr_app`** y reescribe `config.ini`. No lo apuntes a tu `sr_app` de desarrollo: usa `--base` y un `config.ini` aparte.
+
+## Respaldo diario y restauración (RNF-08)
+
+```sh
+# Respaldo: usa el usuario de la app de config.ini (no necesita root).
+sr_base respaldar --config C:\ProgramData\SistemaResidentes\config.ini ^
+                  --destino D:\RespaldosSR --mysqldump "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqldump.exe"
+# Restauración: con la contraseña de root en SR_MYSQL_CONTRASENA (o la pide).
+sr_base restaurar --config C:\ProgramData\SistemaResidentes\config.ini --respaldo D:\RespaldosSR\2026-11-28_140000
+```
+
+- Cada respaldo es una carpeta `AAAA-MM-DD_HHMMSS` con `base.sql` (mysqldump con `--single-transaction`: no detiene la app), `documentos/` y `respaldo.txt` (fecha y SHA-256 de `base.sql`). Se quedan los 30 más recientes (`--conservar N`); solo se borran carpetas con ese nombre y su `respaldo.txt`.
+- `restaurar` revisa la huella, carga `base.sql` en una base temporal y solo si todo entró cambia las tablas de la real. Los documentos que había no se borran: quedan en `<carpeta>.antes_<fecha>`.
+- Conviene que el destino esté en otro disco o una USB: si falla el disco de la PC, el respaldo sigue ahí.
+
+Tarea programada (la registra el instalador; a mano, en una terminal de administrador):
+
+```bat
+schtasks /Create /TN "SistemaResidentes\Respaldo diario" /SC DAILY /ST 14:00 /RU SYSTEM /F ^
+  /TR "\"C:\Program Files\SistemaResidentes\sr_base.exe\" respaldar --config C:\ProgramData\SistemaResidentes\config.ini --destino D:\RespaldosSR --mysqldump \"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqldump.exe\""
+```
+
+Probar una restauración es parte de la entrega (plan, "Lista para la entrega"): hazla una vez en la PC de la universidad con un respaldo real.

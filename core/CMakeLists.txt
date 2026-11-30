@@ -51,6 +51,7 @@ if(SR_CON_MYSQL)
             src/mysql/conexion.cpp
             src/mysql/contrasena.cpp
             src/mysql/instalacion.cpp
+            src/mysql/respaldo.cpp
             src/mysql/mysql_alumnos.cpp
             src/mysql/mysql_asesores.cpp
             src/mysql/mysql_busqueda.cpp

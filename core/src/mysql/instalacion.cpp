@@ -18,8 +18,6 @@ namespace sr::mysql {
 
 namespace fs = std::filesystem;
 
-namespace {
-
 std::unique_ptr<sql::Connection> conectarComoAdmin(const OpcionesInstalacion& o) {
     sql::ConnectOptionsMap op;
     op["hostName"] = sql::SQLString(o.host);
@@ -34,6 +32,8 @@ std::unique_ptr<sql::Connection> conectarComoAdmin(const OpcionesInstalacion& o)
         "SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO'");
     return con;
 }
+
+namespace {
 
 // Archivos NNN_*.sql de una carpeta, ordenados, con su número.
 std::vector<std::pair<int, fs::path>> numerados(const fs::path& carpeta) {
