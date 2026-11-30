@@ -1,5 +1,6 @@
 // MySqlResidencias (RF-05 a RF-07): residencias, asignación de asesores, etapas y fechas.
 // Mismas reglas y mensajes que MockResidencias.
+#include <map>
 #include <optional>
 
 #include "comun/texto.h"
@@ -271,12 +272,116 @@ Result<int64_t> MySqlResidencias::guardarFecha(const Sesion& s, const FechaActiv
     });
 }
 
-// v2. La lista de Seguimiento se implementa en su propio PR (back/panel-mysql).
+// --- v2: Seguimiento ------------------------------------------------------
+
+std::vector<TipoDocumento> cargarTipos(Conexion& c) {
+    auto ps = c.preparar(
+        "SELECT id, clave, nombre, etapa, url_openkm, obligatorio FROM tipo_documento "
+        "ORDER BY orden, id");
+    std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+    std::vector<TipoDocumento> r;
+    while (rs->next()) r.push_back(leerTipo(*rs));
+    return r;
+}
+
+std::vector<DatosSeguimiento> cargarSeguimiento(Conexion& c, const Sesion& s,
+                                                const std::string& periodo) {
+    // 1. Residencias con su alumno. La visibilidad por sesión se aplica aquí mismo con
+    //    puedeVerResidencia, igual que el mock.
+    std::vector<DatosSeguimiento> datos;
+    std::map<int64_t, size_t> indice;  // residenciaId -> posición en datos
+    {
+        auto ps = c.preparar(
+            "SELECT r.id, r.matricula, r.proyecto_id, r.asesor_interno_id, r.asesor_externo_id, "
+            "r.periodo, r.etapa_actual, a.nombre AS nombre_alumno, a.carrera "
+            "FROM residencia r JOIN alumno a ON a.matricula = r.matricula "
+            "WHERE ? = '' OR r.periodo = ? ORDER BY r.id");
+        ps->setString(1, periodo);
+        ps->setString(2, periodo);
+        std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+        while (rs->next()) {
+            DatosSeguimiento d;
+            d.residencia = leerResidencia(*rs);
+            d.nombre = texto(*rs, "nombre_alumno");
+            d.carrera = texto(*rs, "carrera");
+            if (!puedeVerResidencia(s, d.residencia)) continue;
+            indice[d.residencia.id] = datos.size();
+            datos.push_back(std::move(d));
+        }
+    }
+    if (datos.empty()) return datos;
+
+    // 2. Última versión de cada formato.
+    {
+        auto ps = c.preparar(
+            std::string("SELECT ") + kColumnasEntrega +
+            " FROM entrega_documento e JOIN residencia r ON r.id = e.residencia_id "
+            "JOIN tipo_documento t ON t.id = e.tipo_documento_id "
+            "WHERE (? = '' OR r.periodo = ?) AND e.version = (SELECT MAX(x.version) FROM "
+            "entrega_documento x WHERE x.residencia_id = e.residencia_id AND "
+            "x.tipo_documento_id = e.tipo_documento_id) ORDER BY t.orden, t.id");
+        ps->setString(1, periodo);
+        ps->setString(2, periodo);
+        std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+        while (rs->next()) {
+            EntregaDocumento e = leerEntrega(*rs);
+            if (auto it = indice.find(e.residenciaId); it != indice.end()) {
+                datos[it->second].ultimas.push_back(std::move(e));
+            }
+        }
+    }
+
+    // 3. Fechas: las generales van a cada residencia de su periodo; las propias, a la suya.
+    {
+        auto ps = c.preparar(std::string("SELECT ") + kColumnasFecha +
+                             " FROM fecha_actividad WHERE ? = '' OR periodo = ? "
+                             "ORDER BY fecha, id");
+        ps->setString(1, periodo);
+        ps->setString(2, periodo);
+        std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+        while (rs->next()) {
+            FechaActividad f = leerFecha(*rs);
+            if (f.residenciaId != 0) {
+                if (auto it = indice.find(f.residenciaId); it != indice.end()) {
+                    datos[it->second].fechas.push_back(std::move(f));
+                }
+                continue;
+            }
+            for (auto& d : datos) {
+                if (d.residencia.periodo == f.periodo) d.fechas.push_back(f);
+            }
+        }
+    }
+    return datos;
+}
+
 Result<Pagina<ResumenResidencia>> MySqlResidencias::buscar(const Sesion& s,
-                                                           const FiltroSeguimiento&) {
+                                                           const FiltroSeguimiento& filtro) {
+    using R = Result<Pagina<ResumenResidencia>>;
     if (!puedeVerResidencias(s.rol)) return sinPermiso<Pagina<ResumenResidencia>>();
-    return Result<Pagina<ResumenResidencia>>::error(
-        codigo::kNoImplementado, "La lista de seguimiento aún no está disponible con MySQL.");
+    FiltroSeguimiento f = filtro;
+    f.base = normalizarFiltro(f.base);
+    return protegido<Pagina<ResumenResidencia>>([&]() -> R {
+        const auto tipos = cargarTipos(*c_);
+        const std::string hoy = ahora().substr(0, 10);
+        std::vector<ResumenResidencia> filas;
+        for (const auto& d : cargarSeguimiento(*c_, s, recortar(f.periodo))) {
+            ResumenResidencia r = resumir(d, tipos, hoy);
+            if (cumpleFiltro(r, f)) filas.push_back(std::move(r));
+        }
+        ordenarSeguimiento(filas);
+        // Se pagina en memoria: el estado agregado no se puede filtrar en SQL sin repetir
+        // la regla, y un periodo tiene decenas de residencias, no miles.
+        Pagina<ResumenResidencia> p;
+        p.total = static_cast<int64_t>(filas.size());
+        const size_t ini =
+            static_cast<size_t>(f.base.pagina - 1) * static_cast<size_t>(f.base.porPagina);
+        for (size_t i = ini; i < filas.size() && i < ini + static_cast<size_t>(f.base.porPagina);
+             ++i) {
+            p.elementos.push_back(std::move(filas[i]));
+        }
+        return R::exito(std::move(p));
+    });
 }
 
 }  // namespace sr::mysql

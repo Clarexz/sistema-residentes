@@ -65,17 +65,24 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Seguimiento e Inicio (contrato v2): `residencias->buscar(FiltroSeguimiento)` y `panel`. El estado
   agregado (`EstadoSeguimiento`) y los contadores salen de `core/src/comun/seguimiento.h`, igual en
   los dos modos. Un asesor solo ve sus residencias (`Sesion::asesorId`) y un alumno solo la suya.
+- Contrato v3 (`panel`): `periodos` da la lista de periodos y el vigente (el que tiene fechas que
+  abarcan hoy; si no, el próximo; si no, el último). `resumen` con periodo vacío cuenta todos y
+  `avancePorMes` exige periodo. `documentosPorRevisar` cuenta documentos; `porRevisar`, residencias.
 - Una fecha con `tipoDocumentoId` es fecha límite de ese formato (si pasó y no hay entrega, la
   residencia va `atrasado`); con `numeroEvaluacion` es el cierre de esa evaluación. En el mock,
   `lgarza` es el asesor 1 y `rsalinas` el asesor 3.
 
 ## Backend real (`modo=mysql`)
-- Los servicios del contrato v1 están implementados contra MySQL (RF-01 a RF-19). Cambiar
-  `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y mensajes que el mock.
-- Pendiente del contrato v2: `residencias->buscar` y `panel` responden `no_implementado` en MySQL
-  hasta su PR (`back/panel-mysql`). Lo demás de v2 (vínculo asesor-usuario, tamaño, fechas ligadas
-  de la migración 002) ya funciona.
+- Los 11 servicios del contrato v3 están implementados contra MySQL (RF-01 a RF-19, más Seguimiento
+  e Inicio). Cambiar `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y
+  mensajes que el mock.
+- Seguimiento e Inicio cargan las residencias del periodo en pocas consultas (`cargarSeguimiento`)
+  y calculan con `comun/seguimiento.h`; la lista se pagina en memoria (decenas de residencias por
+  periodo, no miles).
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
+- `db/demostracion/datos.sql` (opcional, solo para presentar) carga los mismos datos y usuarios de
+  prueba del mock. `DemostracionPrueba` compara los dos backends: si cambias los datos del mock,
+  cambia ese archivo en el mismo PR.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
   comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la
   huella y responde `archivo` si el documento cambió fuera del sistema (RNF-11).

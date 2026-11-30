@@ -168,6 +168,7 @@ TEST(Seguimiento, AvancePorMes) {
     EXPECT_EQ(meses[0].porRevisar, 1);
     EXPECT_EQ(meses[0].atrasados, 1);
     EXPECT_EQ(meses[0].matriculasAtrasados, std::vector<std::string>{"C"});
+    EXPECT_EQ(meses[0].nombresAtrasados, std::vector<std::string>{ds[2].nombre});
     EXPECT_FALSE(meses[1].futuro);
     EXPECT_EQ(meses[1].atrasados + meses[1].alCorriente + meses[1].porRevisar, 0)
         << "la fecha del mes en curso aún no pasa";
@@ -189,6 +190,38 @@ TEST(Seguimiento, ResumenDelPanel) {
     EXPECT_EQ(p.conCorrecciones, 1);
     EXPECT_EQ(p.atrasados, 1);
     EXPECT_EQ(p.evaluacionesProximas, 2);
+}
+
+TEST(Seguimiento, DocumentosPorRevisarCuentaDocumentosNoResidencias) {
+    std::vector<DatosSeguimiento> ds = {
+        datos(1, "A",
+              {entrega(1, 1, EstadoDoc::Entregado, ""), entrega(1, 2, EstadoDoc::EnRevision, ""),
+               entrega(1, 3, EstadoDoc::Completado, "")},
+              {}),
+        datos(2, "B", {entrega(2, 1, EstadoDoc::ConCorrecciones, "")}, {}),
+    };
+    EXPECT_EQ(documentosPorRevisar(ds), 2);
+}
+
+TEST(Seguimiento, PeriodosVigenteYOrden) {
+    const std::vector<FechaDePeriodo> fechas = {
+        {"ENE-JUN 2026", "2026-02-01"}, {"ENE-JUN 2026", "2026-06-20"},
+        {"AGO-DIC 2026", "2026-08-15"}, {"AGO-DIC 2026", "2026-12-10"},
+        {"ENE-JUN 2027", "2027-01-20"}, {"OTRO", "2026-09-01"},  // OTRO no lo ve la sesión
+    };
+    const std::vector<std::string> nombres = {"AGO-DIC 2026", "ENE-JUN 2026", "ENE-JUN 2027",
+                                              "SIN FECHAS", "AGO-DIC 2026"};
+    auto p = periodosDe(nombres, fechas, "2026-11-28");
+    EXPECT_EQ(p.lista, (std::vector<std::string>{"ENE-JUN 2027", "AGO-DIC 2026", "ENE-JUN 2026",
+                                                 "SIN FECHAS"}));
+    EXPECT_EQ(p.vigente, "AGO-DIC 2026") << "hoy cae entre su primera y su última fecha";
+    EXPECT_EQ(periodosDe(nombres, fechas, "2026-07-10").vigente, "AGO-DIC 2026")
+        << "entre periodos: el próximo en empezar";
+    EXPECT_EQ(periodosDe(nombres, fechas, "2028-01-01").vigente, "ENE-JUN 2027")
+        << "después de todos: el que terminó más recientemente";
+    EXPECT_EQ(periodosDe({"SIN FECHAS"}, fechas, "2026-11-28").vigente, "SIN FECHAS");
+    EXPECT_TRUE(periodosDe({}, fechas, "2026-11-28").lista.empty());
+    EXPECT_EQ(periodosDe({}, fechas, "2026-11-28").vigente, "");
 }
 
 TEST(Config, CargaElIniDeEjemploYDetectaErrores) {
