@@ -4,12 +4,42 @@ qt_standard_project_setup()
 
 qt_add_executable(SistemaResidentes WIN32
     main.cpp
+    Conversion.h
+    nucleo/Contexto.h
     nucleo/Estilo.h
     nucleo/Estilo.cpp
     nucleo/Iconos.h
     nucleo/Iconos.cpp
     nucleo/VentanaPrincipal.h
     nucleo/VentanaPrincipal.cpp
+    widgets/Widgets.h
+    widgets/Widgets.cpp
+    widgets/Buscador.h
+    widgets/Buscador.cpp
+    widgets/Formulario.h
+    widgets/Formulario.cpp
+    pantallas/PantallaBase.h
+    pantallas/PantallaBase.cpp
+    pantallas/inicio/PantallaInicio.h
+    pantallas/inicio/PantallaInicio.cpp
+    pantallas/seguimiento/SiguientePaso.h
+    pantallas/seguimiento/SiguientePaso.cpp
+    pantallas/seguimiento/PantallaSeguimiento.h
+    pantallas/seguimiento/PantallaSeguimiento.cpp
+    pantallas/catalogos/PantallaCatalogo.h
+    pantallas/catalogos/PantallaCatalogo.cpp
+    pantallas/catalogos/PantallaEstudiantes.h
+    pantallas/catalogos/PantallaEstudiantes.cpp
+    pantallas/catalogos/PantallaBanco.h
+    pantallas/catalogos/PantallaBanco.cpp
+    pantallas/catalogos/PantallaAsesores.h
+    pantallas/catalogos/PantallaAsesores.cpp
+    pantallas/catalogos/PantallaUsuarios.h
+    pantallas/catalogos/PantallaUsuarios.cpp
+    pantallas/fechas/PantallaFechas.h
+    pantallas/fechas/PantallaFechas.cpp
+    pantallas/reportes/PantallaReportes.h
+    pantallas/reportes/PantallaReportes.cpp
 )
 
 # Fuentes, íconos Lucide y la hoja de estilo van dentro del .exe (prefijo ":/").

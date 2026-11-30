@@ -1,53 +1,37 @@
 #include "nucleo/VentanaPrincipal.h"
 
-#include <QFrame>
+#include <QApplication>
+#include <QButtonGroup>
+#include <QDesktopServices>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <QStatusBar>
+#include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include "nucleo/Estilo.h"
 #include "nucleo/Iconos.h"
+#include "pantallas/catalogos/PantallaAsesores.h"
+#include "pantallas/catalogos/PantallaBanco.h"
+#include "pantallas/catalogos/PantallaEstudiantes.h"
+#include "pantallas/catalogos/PantallaUsuarios.h"
+#include "pantallas/fechas/PantallaFechas.h"
+#include "pantallas/inicio/PantallaInicio.h"
+#include "pantallas/reportes/PantallaReportes.h"
+#include "pantallas/seguimiento/PantallaSeguimiento.h"
+#include "widgets/Widgets.h"
 
-namespace {
+using namespace estilo;
 
-QLabel* texto(const QString& t, const char* rol, QWidget* padre) {
-    auto* l = new QLabel(t, padre);
-    l->setProperty("rol", rol);
-    l->setWordWrap(true);
-    return l;
-}
-
-QFrame* armarSidebar(QWidget* padre) {
-    auto* side = new QFrame(padre);
-    side->setProperty("rol", "sidebar");
-    side->setFixedWidth(240);
-
-    auto* lay = new QVBoxLayout(side);
-    lay->setContentsMargins(14, 22, 14, 22);
-    lay->setSpacing(20);
-
-    auto* marca = new QHBoxLayout;
-    marca->setSpacing(10);
-    auto* logo = texto("ITR", "logo", side);
-    logo->setFixedSize(34, 34);
-    logo->setAlignment(Qt::AlignCenter);
-    auto* nombre = new QVBoxLayout;
-    nombre->setSpacing(0);
-    nombre->addWidget(texto("Residencias", "marcaTitulo", side));
-    nombre->addWidget(texto("Tecnológico de Reynosa", "marcaSub", side));
-    marca->addWidget(logo);
-    marca->addLayout(nombre, 1);
-    lay->addLayout(marca);
-    lay->addStretch(1);
-    return side;
-}
-
-}  // namespace
-
-VentanaPrincipal::VentanaPrincipal(std::shared_ptr<sr::Backend> backend, QWidget* parent)
-    : QMainWindow(parent), backend_(std::move(backend)) {
+VentanaPrincipal::VentanaPrincipal(Contexto ctx, QWidget* parent)
+    : QMainWindow(parent), ctx_(std::move(ctx)) {
     setWindowTitle("Residencias ITR");
-    setMinimumSize(1100, 700);
+    setMinimumSize(1180, 720);
     resize(1440, 900);
 
     auto* central = new QWidget(this);
@@ -55,32 +39,222 @@ VentanaPrincipal::VentanaPrincipal(std::shared_ptr<sr::Backend> backend, QWidget
     auto* raiz = new QHBoxLayout(central);
     raiz->setContentsMargins(20, 20, 20, 20);
     raiz->setSpacing(24);
-    raiz->addWidget(armarSidebar(central));
 
-    // Área de trabajo: por ahora una tarjeta que confirma que estilo, fuentes, íconos y
-    // backend simulado cargaron.
-    auto* area = new QVBoxLayout;
-    area->setSpacing(22);
-    area->addWidget(texto("Inicio", "tituloPantalla", central));
-    area->addWidget(texto("El esqueleto de la interfaz está listo.", "subPantalla", central));
-
-    auto* tarjeta = new QFrame(central);
-    tarjeta->setProperty("rol", "tarjeta");
-    auto* tl = new QHBoxLayout(tarjeta);
-    tl->setContentsMargins(22, 22, 22, 22);
-    tl->setSpacing(14);
-    auto* ico = new QLabel(tarjeta);
-    ico->setPixmap(iconos::pixmap("square-check-big", estilo::kMarino, 22, devicePixelRatioF()));
-    auto* tt = new QVBoxLayout;
-    tt->addWidget(texto("Backend simulado conectado", "tituloSeccion", tarjeta));
-    tt->addWidget(texto(backend_ ? "Los 10 servicios del contrato responden con datos de ejemplo."
-                                 : "No se pudo crear el backend.",
-                        "subSeccion", tarjeta));
-    tl->addWidget(ico, 0, Qt::AlignTop);
-    tl->addLayout(tt, 1);
-    area->addWidget(tarjeta);
-    area->addStretch(1);
-    raiz->addLayout(area, 1);
-
+    pila_ = new QStackedWidget(central);
+    raiz->addWidget(armarSidebar());
+    raiz->addWidget(pila_, 1);
     setCentralWidget(central);
+
+    agregar(Pantalla::Inicio, new PantallaInicio(&ctx_));
+    seguimiento_ = new PantallaSeguimiento(&ctx_);
+    agregar(Pantalla::Seguimiento, seguimiento_);
+    agregar(Pantalla::Fechas, new PantallaFechas(&ctx_));
+    agregar(Pantalla::Estudiantes, new PantallaEstudiantes(&ctx_));
+    agregar(Pantalla::Banco, new PantallaBanco(&ctx_));
+    agregar(Pantalla::Asesores, new PantallaAsesores(&ctx_));
+    agregar(Pantalla::Reportes, new PantallaReportes(&ctx_));
+    agregar(Pantalla::Usuarios, new PantallaUsuarios(&ctx_));
+
+    statusBar()->setSizeGripEnabled(false);
+    statusBar()->hide();
+
+    actualizarContadores();
+    ir(Pantalla::Inicio);
+}
+
+void VentanaPrincipal::agregar(Pantalla p, PantallaBase* w) {
+    pantallas_[p] = w;
+    pila_->addWidget(w);
+    connect(w, &PantallaBase::irA, this, &VentanaPrincipal::ir);
+    connect(w, &PantallaBase::abrirSeguimiento, this, &VentanaPrincipal::abrirSeguimiento);
+    connect(w, &PantallaBase::datosCambiaron, this, &VentanaPrincipal::actualizarContadores);
+    connect(w, &PantallaBase::aviso, this, [this](const QString& t) {
+        statusBar()->show();
+        statusBar()->showMessage(t, 4000);
+        QTimer::singleShot(4000, statusBar(), &QWidget::hide);
+    });
+}
+
+void VentanaPrincipal::ir(Pantalla p) {
+    auto* w = pantallas_.value(p);
+    if (!w) return;
+    if (auto* b = botones_.value(p)) b->setChecked(true);
+    w->recargar();
+    pila_->setCurrentWidget(w);
+}
+
+void VentanaPrincipal::abrirSeguimiento(const DestinoSeguimiento& d) {
+    if (auto* b = botones_.value(Pantalla::Seguimiento)) b->setChecked(true);
+    seguimiento_->abrir(d);
+    pila_->setCurrentWidget(seguimiento_);
+}
+
+void VentanaPrincipal::actualizarContadores() {
+    if (!contadorSeguimiento_) return;
+    auto r = ctx_.backend->panel->resumen(ctx_.sesion, ctx_.periodoStd());
+    const int n = r.ok ? r.valor.porRevisar : 0;
+    contadorSeguimiento_->setText(QString::number(n));
+    contadorSeguimiento_->setVisible(n > 0);
+}
+
+QWidget* VentanaPrincipal::armarSidebar() {
+    auto* side = new QFrame;
+    side->setProperty("rol", "sidebar");
+    side->setAttribute(Qt::WA_StyledBackground);
+    side->setFixedWidth(244);
+    auto* lay = new QVBoxLayout(side);
+    lay->setContentsMargins(14, 22, 14, 18);
+    lay->setSpacing(6);
+
+    // Marca
+    auto* marca = new QHBoxLayout;
+    marca->setContentsMargins(8, 0, 0, 0);
+    marca->setSpacing(10);
+    auto* logo = ui::etiqueta("ITR", "logo", side);
+    logo->setFixedSize(34, 34);
+    logo->setAlignment(Qt::AlignCenter);
+    auto* nm = new QVBoxLayout;
+    nm->setSpacing(0);
+    nm->addWidget(ui::etiqueta("Residencias", "marcaTitulo", side));
+    nm->addWidget(ui::etiqueta("Tecnológico de Reynosa", "marcaSub", side));
+    marca->addWidget(logo);
+    marca->addLayout(nm, 1);
+    lay->addLayout(marca);
+    lay->addSpacing(14);
+
+    // Perfil
+    auto* perfil = new QFrame(side);
+    perfil->setProperty("rol", "perfil");
+    perfil->setAttribute(Qt::WA_StyledBackground);
+    auto* ph = new QHBoxLayout(perfil);
+    ph->setContentsMargins(12, 12, 8, 12);
+    ph->setSpacing(10);
+    const QString nombre = conv::q(ctx_.sesion.nombre);
+    ph->addWidget(new ui::Iniciales(conv::iniciales(nombre), 38, Qt::white, kMarino, perfil));
+    auto* pv = new QVBoxLayout;
+    pv->setSpacing(0);
+    auto* pn = ui::etiqueta(conv::nombreCorto(nombre), "perfilNombre", perfil);
+    pv->addWidget(pn);
+    pv->addWidget(ui::etiqueta(conv::textoRol(ctx_.sesion.rol), "perfilRol", perfil));
+    ph->addLayout(pv, 1);
+    auto* salir = new QPushButton(perfil);
+    salir->setProperty("rol", "icoSide");
+    salir->setIcon(iconos::icono("log-out", kMarinoTxt, 17));
+    salir->setToolTip("Cerrar sesión");
+    salir->setCursor(Qt::PointingHandCursor);
+    salir->setFixedSize(30, 30);
+    connect(salir, &QPushButton::clicked, this, &VentanaPrincipal::cerrarSesion);
+    ph->addWidget(salir, 0, Qt::AlignVCenter);
+    lay->addWidget(perfil);
+    lay->addSpacing(16);
+
+    auto* grupo = new QButtonGroup(this);
+    grupo->setExclusive(true);
+    struct Mod {
+        Pantalla p;
+        const char* texto;
+        const char* icono;
+        bool visible;
+    };
+    auto seccion = [&](const char* titulo, std::initializer_list<Mod> mods) {
+        bool alguno = false;
+        for (const auto& m : mods) alguno |= m.visible;
+        if (!alguno) return;
+        auto* t = ui::etiqueta(titulo, "grupoSide", side);
+        t->setContentsMargins(12, 6, 0, 4);
+        lay->addWidget(t);
+        for (const auto& m : mods) {
+            if (!m.visible) continue;
+            auto* b = new QPushButton(m.texto, side);
+            b->setProperty("rol", "nav");
+            b->setCheckable(true);
+            b->setCursor(Qt::PointingHandCursor);
+            QIcon ico;
+            ico.addPixmap(iconos::pixmap(m.icono, kMarinoTxt, 18, 2), QIcon::Normal, QIcon::Off);
+            ico.addPixmap(iconos::pixmap(m.icono, kMarino, 18, 2), QIcon::Normal, QIcon::On);
+            b->setIcon(ico);
+            b->setIconSize({18, 18});
+            grupo->addButton(b);
+            botones_[m.p] = b;
+            const Pantalla p = m.p;
+            connect(b, &QPushButton::clicked, this, [this, p] { ir(p); });
+            if (p == Pantalla::Seguimiento) {
+                auto* bl = new QHBoxLayout(b);
+                bl->setContentsMargins(0, 0, 10, 0);
+                bl->addStretch(1);
+                contadorSeguimiento_ = ui::etiqueta("", "contadorSide", b);
+                contadorSeguimiento_->setFixedHeight(20);
+                contadorSeguimiento_->setAlignment(Qt::AlignCenter);
+                contadorSeguimiento_->setWordWrap(false);
+                bl->addWidget(contadorSeguimiento_, 0, Qt::AlignVCenter);
+            }
+            lay->addWidget(b);
+        }
+        lay->addSpacing(10);
+    };
+    using A = sr::Accion;
+    seccion("TRABAJO DIARIO",
+            {{Pantalla::Inicio, "Inicio", "house", true},
+             {Pantalla::Seguimiento, "Seguimiento", "file-check", ctx_.puede(A::VerDocumentos)},
+             {Pantalla::Fechas, "Fechas", "calendar", ctx_.sesion.rol != sr::Rol::Alumno}});
+    seccion("CATÁLOGOS",
+            {{Pantalla::Estudiantes, "Estudiantes", "users", ctx_.puede(A::VerAlumnos)},
+             {Pantalla::Banco, "Banco de proyectos", "briefcase", ctx_.puede(A::VerProyectos)},
+             {Pantalla::Asesores, "Asesores", "user", ctx_.puede(A::VerAsesores)},
+             {Pantalla::Reportes, "Reportes", "chart-column", ctx_.puede(A::GenerarReportes)}});
+    seccion("ADMINISTRACIÓN",
+            {{Pantalla::Usuarios, "Usuarios", "user", ctx_.puede(A::AdministrarUsuarios)}});
+
+    lay->addStretch(1);
+
+    // Formatos oficiales (RF-08)
+    auto* okm = new QFrame(side);
+    okm->setProperty("rol", "okm");
+    okm->setAttribute(Qt::WA_StyledBackground);
+    auto* ov = new QVBoxLayout(okm);
+    ov->setContentsMargins(14, 14, 14, 14);
+    ov->setSpacing(8);
+    ov->addWidget(ui::etiqueta("¿Necesitas un formato?", "okmTitulo", okm));
+    ov->addWidget(ui::etiqueta("Descarga el F24, F37 y demás formatos oficiales.", "okmTexto", okm));
+    auto* bf = new QPushButton("Abrir formatos en OpenKM", okm);
+    bf->setProperty("rol", "okmBoton");
+    bf->setIcon(iconos::icono("download", kMarino, 15));
+    bf->setCursor(Qt::PointingHandCursor);
+    connect(bf, &QPushButton::clicked, this, [this, bf] { abrirFormatos(bf); });
+    ov->addWidget(bf);
+    lay->addWidget(okm);
+    return side;
+}
+
+void VentanaPrincipal::abrirFormatos(QPushButton* origen) {
+    auto r = ctx_.backend->documentos->tipos(ctx_.sesion);
+    QMenu menu(this);
+    menu.setProperty("rol", "menu");
+    if (!r.ok) {
+        menu.addAction(conv::q(r.mensaje))->setEnabled(false);
+    } else {
+        for (const auto& t : r.valor) {
+            const QString url = conv::q(t.urlOpenKM);
+            auto* a = menu.addAction(iconos::icono("file-text", kMarino, 16),
+                                     conv::q(t.clave) + "  ·  " + conv::q(t.nombre));
+            a->setEnabled(!url.isEmpty());
+            connect(a, &QAction::triggered, this, [url] { QDesktopServices::openUrl(QUrl(url)); });
+        }
+    }
+    menu.exec(origen->mapToGlobal(QPoint(0, -menu.sizeHint().height() - 6)));
+}
+
+void VentanaPrincipal::capturarTodo(const QString& carpeta) {
+    QDir().mkpath(carpeta);
+    for (auto it = pantallas_.cbegin(); it != pantallas_.cend(); ++it) {
+        if (!botones_.contains(it.key())) continue;
+        ir(it.key());
+        QCoreApplication::processEvents();
+        grab().save(QDir(carpeta).filePath(
+            QStringLiteral("%1-%2.png").arg(static_cast<int>(it.key())).arg(botones_[it.key()]->text())));
+    }
+    // Seguimiento abierto en el primero por revisar
+    abrirSeguimiento({sr::EstadoSeguimiento::PorRevisar, 0, false});
+    QCoreApplication::processEvents();
+    grab().save(QDir(carpeta).filePath("1-Seguimiento-por-revisar.png"));
 }

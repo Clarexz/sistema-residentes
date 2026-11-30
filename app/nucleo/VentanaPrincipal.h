@@ -1,17 +1,40 @@
 #pragma once
 #include <QMainWindow>
-#include <memory>
+#include <QMap>
 
-#include "sr/api.h"
+#include "nucleo/Contexto.h"
 
-// Ventana principal. En este esqueleto solo arma el marco: sidebar marino a la izquierda y el
-// área de trabajo a la derecha. Los módulos, la navegación y las pantallas llegan en
-// front/ventana-principal (ver docs/plan-interfaz-qt.md).
+class QStackedWidget;
+class QPushButton;
+class QLabel;
+class PantallaBase;
+class PantallaSeguimiento;
+
+// Ventana principal: sidebar marino fijo (perfil, módulos según el rol y acceso a OpenKM) y
+// las pantallas en un QStackedWidget. Ver docs/diseno-interfaz.md.
 class VentanaPrincipal : public QMainWindow {
     Q_OBJECT
 public:
-    explicit VentanaPrincipal(std::shared_ptr<sr::Backend> backend, QWidget* parent = nullptr);
+    explicit VentanaPrincipal(Contexto ctx, QWidget* parent = nullptr);
+
+    void ir(Pantalla p);
+    void abrirSeguimiento(const DestinoSeguimiento& d);
+    // Guarda una captura de cada pantalla en `carpeta` (solo para revisar el diseño).
+    void capturarTodo(const QString& carpeta);
+
+signals:
+    void cerrarSesion();
 
 private:
-    std::shared_ptr<sr::Backend> backend_;
+    QWidget* armarSidebar();
+    void agregar(Pantalla p, PantallaBase* w);
+    void actualizarContadores();
+    void abrirFormatos(QPushButton* origen);
+
+    Contexto ctx_;
+    QStackedWidget* pila_;
+    QMap<Pantalla, PantallaBase*> pantallas_;
+    QMap<Pantalla, QPushButton*> botones_;
+    PantallaSeguimiento* seguimiento_ = nullptr;
+    QLabel* contadorSeguimiento_ = nullptr;
 };
