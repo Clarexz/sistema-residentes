@@ -72,6 +72,7 @@ public:
     Result<std::vector<FechaActividad>> fechas(const Sesion& s, int64_t residenciaId,
                                                const std::string& periodo) override;
     Result<int64_t> guardarFecha(const Sesion& s, const FechaActividad& f) override;
+    Result<Pagina<ResumenResidencia>> buscar(const Sesion& s, const FiltroSeguimiento& f) override;
 };
 
 class MySqlDocumentos : public IDocumentoService, BaseMySql {  // RF-08 a RF-13, RF-19
@@ -109,6 +110,14 @@ public:
     using BaseMySql::BaseMySql;
     Result<TablaReporte> generar(const Sesion& s, TipoReporte tipo,
                                  const std::string& periodo) override;
+};
+
+class MySqlPanel : public IPanelService, BaseMySql {  // v2: Inicio
+public:
+    using BaseMySql::BaseMySql;
+    Result<ResumenPanel> resumen(const Sesion& s, const std::string& periodo) override;
+    Result<std::vector<AvanceMes>> avancePorMes(const Sesion& s,
+                                                const std::string& periodo) override;
 };
 
 // Rol del contrato <-> valor del ENUM usuario.rol.

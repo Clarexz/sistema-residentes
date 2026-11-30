@@ -200,6 +200,7 @@ std::shared_ptr<Backend> crearBackendMock(std::shared_ptr<DatosMock> d) {
     b->evaluaciones = std::make_unique<MockEvaluaciones>(d);
     b->busqueda = std::make_unique<MockBusqueda>(d);
     b->reportes = std::make_unique<MockReportes>(d);
+    b->panel = std::make_unique<MockPanel>(d);
     return b;
 }
 

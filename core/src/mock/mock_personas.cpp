@@ -38,8 +38,8 @@ Result<Sesion> MockAuth::iniciarSesion(const std::string& usuario, const std::st
                                      "La cuenta está desactivada. Habla con el administrador.");
     }
     it->intentosFallidos = 0;
-    return Result<Sesion>::exito(
-        {it->datos.id, it->datos.usuario, it->datos.nombre, it->datos.rol});
+    return Result<Sesion>::exito({it->datos.id, it->datos.usuario, it->datos.nombre, it->datos.rol,
+                                  d_->asesorDeUsuario(it->datos.id)});
 }
 
 Result<Vacio> MockAuth::cambiarContrasena(const Sesion& s, const std::string& actual,
@@ -193,12 +193,24 @@ Result<int64_t> MockAsesores::guardar(const Sesion& s, const Asesor& entrada) {
     a.numEmpleado = recortar(a.numEmpleado);
     a.correo = recortar(a.correo);
     if (auto m = validarAsesor(a); !m.empty()) return datosInvalidos<int64_t>(m);
+    if (a.id != 0 && !d_->asesor(a.id)) return noEncontrado<int64_t>("No se encontró el asesor.");
     if (!a.numEmpleado.empty()) {
         for (const auto& otro : d_->asesores) {
             if (otro.numEmpleado == a.numEmpleado && otro.id != a.id) {
                 return Result<int64_t>::error(codigo::kDuplicado,
                                               "Ya existe un asesor con ese número de empleado.");
             }
+        }
+    }
+    if (a.usuarioId != 0) {
+        UsuarioMock* cuenta = d_->usuario(a.usuarioId);
+        if (!cuenta) return noEncontrado<int64_t>(kCuentaNoExiste);
+        if (auto m = validarCuentaDeAsesor(a.tipo, cuenta->datos.rol); !m.empty()) {
+            return datosInvalidos<int64_t>(m);
+        }
+        const int64_t ligado = d_->asesorDeUsuario(a.usuarioId);
+        if (ligado != 0 && ligado != a.id) {
+            return Result<int64_t>::error(codigo::kDuplicado, kCuentaYaLigada);
         }
     }
     if (a.id == 0) {

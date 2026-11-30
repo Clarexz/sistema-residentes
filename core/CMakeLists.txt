@@ -2,6 +2,8 @@
 add_library(sr_core STATIC
     src/crear_backend.cpp
     src/permisos.cpp
+    src/comun/config.cpp
+    src/comun/seguimiento.cpp
     src/comun/sha256.cpp
     src/comun/texto.cpp
     src/comun/validacion.cpp

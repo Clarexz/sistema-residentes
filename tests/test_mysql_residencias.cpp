@@ -160,3 +160,31 @@ TEST_F(MySqlResidenciasPrueba, PermisosPorRol) {
         codigo::kNoAutorizado);
     EXPECT_TRUE(b->residencias->fechas(asesor, 0, kPeriodo).ok) << "las fechas las ve cualquiera";
 }
+
+TEST_F(MySqlPrueba, FechaLigadaAFormatoYEvaluacion) {  // contrato v2
+    Sesion a = admin();
+    int64_t f24 = 0;
+    for (const auto& t : b->documentos->tipos(a).valor) {
+        if (t.clave == "F24") f24 = t.id;
+    }
+    ASSERT_GT(f24, 0);
+    FechaActividad f{0, 0, kPeriodo, "Entrega", "2026-12-04", "Reporte final", f24, 3};
+    auto id = b->residencias->guardarFecha(a, f);
+    ASSERT_TRUE(id.ok) << id.mensaje;
+    auto lista = b->residencias->fechas(a, 0, kPeriodo).valor;
+    ASSERT_EQ(lista.size(), 1u);
+    EXPECT_EQ(lista[0].tipoDocumentoId, f24);
+    EXPECT_EQ(lista[0].numeroEvaluacion, 3);
+
+    f.id = id.valor;
+    f.tipoDocumentoId = 0;
+    f.numeroEvaluacion = 0;
+    ASSERT_TRUE(b->residencias->guardarFecha(a, f).ok);
+    EXPECT_EQ(b->residencias->fechas(a, 0, kPeriodo).valor[0].tipoDocumentoId, 0);
+
+    f.tipoDocumentoId = 999999;
+    EXPECT_EQ(b->residencias->guardarFecha(a, f).codigo, codigo::kNoEncontrado);
+    f.tipoDocumentoId = 0;
+    f.numeroEvaluacion = 4;
+    EXPECT_EQ(b->residencias->guardarFecha(a, f).codigo, codigo::kDatosInvalidos);
+}

@@ -15,7 +15,8 @@ namespace {
 constexpr const char* kColumnas =
     "id, matricula, proyecto_id, asesor_interno_id, asesor_externo_id, periodo, etapa_actual";
 constexpr const char* kColumnasFecha =
-    "id, residencia_id, periodo, tipo, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, descripcion";
+    "id, residencia_id, periodo, tipo, DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha, descripcion, "
+    "tipo_documento_id, numero_evaluacion";
 
 // Las residencias las consulta quien ve alumnos o documentos.
 bool puedeVerResidencias(Rol rol) {
@@ -29,8 +30,10 @@ Residencia leerResidencia(sql::ResultSet& rs) {
 }
 
 FechaActividad leerFecha(sql::ResultSet& rs) {
-    return {rs.getInt64("id"), id(rs, "residencia_id"), texto(rs, "periodo"),
-            texto(rs, "tipo"), texto(rs, "fecha"),      texto(rs, "descripcion")};
+    return {rs.getInt64("id"),           id(rs, "residencia_id"),
+            texto(rs, "periodo"),        texto(rs, "tipo"),
+            texto(rs, "fecha"),          texto(rs, "descripcion"),
+            id(rs, "tipo_documento_id"), static_cast<int>(id(rs, "numero_evaluacion"))};
 }
 
 bool existe(Conexion& c, const char* consulta, int64_t id) {
@@ -229,16 +232,22 @@ Result<int64_t> MySqlResidencias::guardarFecha(const Sesion& s, const FechaActiv
             if (f.periodo.empty()) f.periodo = *periodoResidencia;
         }
         if (auto m = validarFecha(f); !m.empty()) return datosInvalidos<int64_t>(m);
+        if (f.tipoDocumentoId != 0 &&
+            !existe(*c_, "SELECT 1 FROM tipo_documento WHERE id = ?", f.tipoDocumentoId)) {
+            return noEncontrado<int64_t>(kFormatoNoExiste);
+        }
 
         if (f.id == 0) {
             auto ps = c_->preparar(
-                "INSERT INTO fecha_actividad (residencia_id, periodo, tipo, fecha, descripcion) "
-                "VALUES (?, ?, ?, ?, ?)");
+                "INSERT INTO fecha_actividad (residencia_id, periodo, tipo, fecha, descripcion, "
+                "tipo_documento_id, numero_evaluacion) VALUES (?, ?, ?, ?, ?, ?, ?)");
             idONulo(*ps, 1, f.residenciaId);
             ps->setString(2, f.periodo);
             ps->setString(3, f.tipo);
             ps->setString(4, f.fecha);
             ps->setString(5, f.descripcion);
+            idONulo(*ps, 6, f.tipoDocumentoId);
+            idONulo(*ps, 7, f.numeroEvaluacion);
             ps->executeUpdate();
             return Result<int64_t>::exito(c_->ultimoId());
         }
@@ -248,16 +257,26 @@ Result<int64_t> MySqlResidencias::guardarFecha(const Sesion& s, const FechaActiv
         }
         auto ps = c_->preparar(
             "UPDATE fecha_actividad SET residencia_id = ?, periodo = ?, tipo = ?, fecha = ?, "
-            "descripcion = ? WHERE id = ?");
+            "descripcion = ?, tipo_documento_id = ?, numero_evaluacion = ? WHERE id = ?");
         idONulo(*ps, 1, f.residenciaId);
         ps->setString(2, f.periodo);
         ps->setString(3, f.tipo);
         ps->setString(4, f.fecha);
         ps->setString(5, f.descripcion);
-        ps->setInt64(6, f.id);
+        idONulo(*ps, 6, f.tipoDocumentoId);
+        idONulo(*ps, 7, f.numeroEvaluacion);
+        ps->setInt64(8, f.id);
         ps->executeUpdate();
         return Result<int64_t>::exito(f.id);
     });
+}
+
+// v2. La lista de Seguimiento se implementa en su propio PR (back/panel-mysql).
+Result<Pagina<ResumenResidencia>> MySqlResidencias::buscar(const Sesion& s,
+                                                           const FiltroSeguimiento&) {
+    if (!puedeVerResidencias(s.rol)) return sinPermiso<Pagina<ResumenResidencia>>();
+    return Result<Pagina<ResumenResidencia>>::error(
+        codigo::kNoImplementado, "La lista de seguimiento aún no está disponible con MySQL.");
 }
 
 }  // namespace sr::mysql

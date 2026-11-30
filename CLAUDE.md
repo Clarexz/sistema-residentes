@@ -47,7 +47,8 @@ después de un PR de backend que toque `vcpkg.json`, `CMakePresets.json` o `core
 Si algo falla, abre un issue con la salida completa del paso que falló.
 
 ## Backend simulado (`modo=mock`)
-- `sr::crearBackend(Config{})` regresa los 10 servicios en memoria con datos de ejemplo; se pierden al cerrar.
+- `sr::crearBackend(Config{})` regresa los 11 servicios en memoria con datos de ejemplo; se pierden al cerrar.
+- `sr::cargarConfig(ruta)` lee `config.ini` (ver `config.ejemplo.ini`); lo que falte se queda por omisión.
 - Usuarios de prueba (uno por rol): `admin`/`admin2026`, `coordinacion`/`coord2026`,
   `lgarza`/`asesor2026` (asesor interno), `rsalinas`/`asesor2026` (asesor externo),
   `21580123`/`alumno2026` (alumno). `jperez` está desactivado.
@@ -58,17 +59,26 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Estados (RF-13): `Entregado` lo pone la carga; luego `EnRevision`, `ConCorrecciones` (exige
   observaciones) o `Completado` (final). Las correcciones se entregan como versión nueva, y solo
   la versión más reciente cambia de estado.
+- Seguimiento e Inicio (contrato v2): `residencias->buscar(FiltroSeguimiento)` y `panel`. El estado
+  agregado (`EstadoSeguimiento`) y los contadores salen de `core/src/comun/seguimiento.h`, igual en
+  los dos modos. Un asesor solo ve sus residencias (`Sesion::asesorId`) y un alumno solo la suya.
+- Una fecha con `tipoDocumentoId` es fecha límite de ese formato (si pasó y no hay entrega, la
+  residencia va `atrasado`); con `numeroEvaluacion` es el cierre de esa evaluación. En el mock,
+  `lgarza` es el asesor 1 y `rsalinas` el asesor 3.
 
 ## Backend real (`modo=mysql`)
-- Los 10 servicios están implementados contra MySQL (RF-01 a RF-19). Cambiar `modo=mysql` en
-  `config.ini` no requiere tocar las pantallas: mismas reglas y mensajes que el mock.
+- Los servicios del contrato v1 están implementados contra MySQL (RF-01 a RF-19). Cambiar
+  `modo=mysql` en `config.ini` no requiere tocar las pantallas: mismas reglas y mensajes que el mock.
+- Pendiente del contrato v2: `residencias->buscar` y `panel` responden `no_implementado` en MySQL
+  hasta su PR (`back/panel-mysql`). Lo demás de v2 (vínculo asesor-usuario, tamaño, fechas ligadas
+  de la migración 002) ya funciona.
 - Con la semilla `db/semillas/900_desarrollo.sql` se entra con `admin`/`admin2026`.
 - Documentos: `subir` copia el archivo a `carpetaDocumentos` (`<matrícula>/<residencia>_<formato>_v<n>.<ext>`),
   comprueba el SHA-256 de la copia y la deja de solo lectura. `rutaArchivo` vuelve a comprobar la
   huella y responde `archivo` si el documento cambió fuera del sistema (RNF-11).
-- Evaluaciones: un asesor solo califica a su nombre, según `asesor.usuario_id`. El contrato v1 aún
-  no permite ligar asesor y usuario, así que por ahora se liga a mano en la base (o califica el
-  administrador por el asesor).
+- Evaluaciones: un asesor solo califica a su nombre, según `asesor.usuario_id`. Se liga con
+  `Asesor::usuarioId` al guardar el asesor: la cuenta debe tener el rol de su tipo y no estar ligada
+  a otro asesor. El administrador puede capturar por el asesor.
 
 ## Reglas
 - Mensajes al usuario en español. Errores como `Result`, sin excepciones hacia `app/`.

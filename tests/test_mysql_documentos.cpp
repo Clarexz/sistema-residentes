@@ -62,6 +62,7 @@ TEST_F(MySqlDocumentosPrueba, SubirCopiaIntactoYDeSoloLectura) {
     EXPECT_EQ(e.valor.version, 1);
     EXPECT_EQ(e.valor.estado, EstadoDoc::Entregado);
     EXPECT_EQ(e.valor.nombreArchivo, "Reporte preliminar ñ.DOCX");
+    EXPECT_EQ(e.valor.tamanoBytes, 22);
 
     auto ruta = b->documentos->rutaArchivo(a, e.valor.id);
     ASSERT_TRUE(ruta.ok) << ruta.mensaje;
@@ -78,6 +79,7 @@ TEST_F(MySqlDocumentosPrueba, SubirCopiaIntactoYDeSoloLectura) {
     ASSERT_TRUE(lista.ok);
     ASSERT_EQ(lista.valor.size(), 1u);
     EXPECT_EQ(lista.valor[0].sha256, e.valor.sha256);
+    EXPECT_EQ(lista.valor[0].tamanoBytes, 22);
 }
 
 TEST_F(MySqlDocumentosPrueba, ArchivoModificadoSeDetecta) {

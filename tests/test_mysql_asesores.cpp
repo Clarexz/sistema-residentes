@@ -72,3 +72,33 @@ TEST_F(MySqlPrueba, AsesoresSoloCoordinacionLosEdita) {
     EXPECT_EQ(b->asesores->buscar(al, {}).codigo, codigo::kNoAutorizado);
     EXPECT_EQ(b->asesores->guardar(al, interno("1", "X")).codigo, codigo::kNoAutorizado);
 }
+
+TEST_F(MySqlPrueba, AsesorLigadoASuCuenta) {  // contrato v2
+    Sesion a = admin();
+    auto cuenta =
+        b->usuarios->guardar(a, {0, "lgarza", "Laura", Rol::AsesorInterno, true}, "asesor2026");
+    auto otra =
+        b->usuarios->guardar(a, {0, "rsalinas", "Roberto", Rol::AsesorExterno, true}, "asesor2026");
+    ASSERT_TRUE(cuenta.ok && otra.ok);
+
+    Asesor laura = interno("1042", "Mtra. Laura Garza Treviño");
+    laura.usuarioId = otra.valor;
+    EXPECT_EQ(b->asesores->guardar(a, laura).codigo, codigo::kDatosInvalidos) << "rol externo";
+    laura.usuarioId = 999999;
+    EXPECT_EQ(b->asesores->guardar(a, laura).codigo, codigo::kNoEncontrado);
+    laura.usuarioId = cuenta.valor;
+    auto id = b->asesores->guardar(a, laura);
+    ASSERT_TRUE(id.ok) << id.mensaje;
+    EXPECT_EQ(b->asesores->obtener(a, id.valor).valor.usuarioId, cuenta.valor);
+    EXPECT_EQ(entrar("lgarza", "asesor2026").asesorId, id.valor);
+    EXPECT_EQ(admin().asesorId, 0);
+
+    Asesor otro = interno("1187", "Dr. Jorge Cantú Leal");
+    otro.usuarioId = cuenta.valor;
+    EXPECT_EQ(b->asesores->guardar(a, otro).codigo, codigo::kDuplicado);
+
+    laura.id = id.valor;
+    laura.usuarioId = 0;
+    ASSERT_TRUE(b->asesores->guardar(a, laura).ok);
+    EXPECT_EQ(entrar("lgarza", "asesor2026").asesorId, 0) << "desligar quita el vínculo";
+}

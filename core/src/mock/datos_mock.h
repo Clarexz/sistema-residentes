@@ -21,7 +21,6 @@ struct DatosMock {
     std::vector<UsuarioMock> usuarios;
     std::vector<Alumno> alumnos;
     std::vector<Asesor> asesores;
-    std::map<int64_t, int64_t> usuarioDeAsesor;  // asesorId -> usuarioId (asesor.usuario_id)
     std::vector<Proyecto> proyectos;
     std::vector<Residencia> residencias;
     std::vector<FechaActividad> fechas;

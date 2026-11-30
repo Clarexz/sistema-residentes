@@ -42,8 +42,9 @@ EntregaDocumento* DatosMock::entrega(int64_t id) {
     return buscarEn(entregas, [&](const EntregaDocumento& e) { return e.id == id; });
 }
 int64_t DatosMock::asesorDeUsuario(int64_t usuarioId) const {
-    for (const auto& [asesorId, uid] : usuarioDeAsesor) {
-        if (uid == usuarioId) return asesorId;
+    if (usuarioId == 0) return 0;
+    for (const auto& a : asesores) {
+        if (a.usuarioId == usuarioId) return a.id;
     }
     return 0;
 }
@@ -79,15 +80,14 @@ std::shared_ptr<DatosMock> crearDatosDeEjemplo() {
 
     d->asesores = {
         {1, "1042", "Mtra. Laura Garza Treviño", TipoAsesor::Interno, "Sistemas y Computación",
-         "laura.garza@reynosa.tecnm.mx", "899 921 0001"},
+         "laura.garza@reynosa.tecnm.mx", "899 921 0001", 3},
         {2, "1187", "Dr. Jorge Cantú Leal", TipoAsesor::Interno, "Ingeniería Industrial",
          "jorge.cantu@reynosa.tecnm.mx", "899 921 0002"},
         {3, "", "Ing. Roberto Salinas Peña", TipoAsesor::Externo,
-         "Manufacturas del Norte S.A. de C.V.", "rsalinas@manufacturasnorte.example", ""},
+         "Manufacturas del Norte S.A. de C.V.", "rsalinas@manufacturasnorte.example", "", 4},
         {4, "", "Lic. Patricia Ramos Leal", TipoAsesor::Externo, "Soluciones Digitales del Golfo",
          "pramos@solucionesgolfo.example", "899 450 1122"},
     };
-    d->usuarioDeAsesor = {{1, 3}, {3, 4}};
 
     d->proyectos = {
         {1, "TIC-2026-01", "Sistema de control de inventario con código de barras",
@@ -113,12 +113,20 @@ std::shared_ptr<DatosMock> crearDatosDeEjemplo() {
         {3, "21580167", 3, 1, 0, kPeriodo, "Asignación"},
     };
 
+    // Las fechas con formato (tipoDocumentoId) son límites de entrega; con numeroEvaluacion,
+    // cierres de evaluación. Los ids de formato son los de tiposDocumento, más abajo.
     d->fechas = {
-        {1, 0, kPeriodo, "Entrega", "2026-09-04", "Entrega del reporte preliminar (F37)"},
-        {2, 0, kPeriodo, "Evaluación", "2026-10-02", "Primera evaluación"},
-        {3, 0, kPeriodo, "Evaluación", "2026-11-06", "Segunda evaluación"},
-        {4, 0, kPeriodo, "Entrega", "2026-12-04",
-         "Entrega del reporte final (F24) y tercera evaluación"},
+        {1, 0, kPeriodo, "Entrega", "2026-08-21", "Entrega de la solicitud (SOL)", 1, 0},
+        {6, 0, kPeriodo, "Entrega", "2026-08-21", "Entrega de la carta de presentación (CPR)", 2,
+         0},
+        {7, 0, kPeriodo, "Entrega", "2026-08-28", "Entrega de la carta de aceptación (CAC)", 3, 0},
+        {8, 0, kPeriodo, "Entrega", "2026-09-04", "Entrega del reporte preliminar (F37)", 4, 0},
+        {2, 0, kPeriodo, "Evaluación", "2026-10-02", "Primera evaluación", 0, 1},
+        {9, 0, kPeriodo, "Entrega", "2026-10-30", "Entrega del formato de seguimiento (EVS)", 5, 0},
+        {3, 0, kPeriodo, "Evaluación", "2026-11-06", "Segunda evaluación", 0, 2},
+        {4, 0, kPeriodo, "Entrega", "2026-12-04", "Entrega del reporte final (F24)", 6, 3},
+        {10, 0, kPeriodo, "Entrega", "2026-12-11", "Entrega de la carta de terminación (CTE)", 7,
+         0},
         {5, 1, kPeriodo, "Actividad", "2026-10-16", "Visita del asesor interno a la empresa"},
     };
 
@@ -138,8 +146,9 @@ std::shared_ptr<DatosMock> crearDatosDeEjemplo() {
 
     auto entrega = [&](int64_t id, int64_t res, int64_t tipo, int version, const char* archivo,
                        EstadoDoc estado, const char* fecha) {
+        const int64_t tamano = 180'000 + id * 37'000;  // tamaños de ejemplo
         d->entregas.push_back(
-            {id, res, tipo, version, archivo, comun::sha256(archivo), estado, fecha, 2});
+            {id, res, tipo, version, archivo, comun::sha256(archivo), estado, fecha, 2, tamano});
         // Archivos de ejemplo: no existen en disco (rutaArchivo responde con error).
         d->rutaDeEntrega[id] = "";
     };

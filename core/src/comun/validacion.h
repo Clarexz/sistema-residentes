@@ -22,6 +22,11 @@ std::string validarProyecto(const Proyecto& p);
 // Solo los datos propios; que existan el alumno, proyecto y asesores lo revisa el servicio.
 std::string validarResidencia(const Residencia& r);
 std::string validarFecha(const FechaActividad& f);
+// v2. La cuenta ligada a un asesor debe tener el rol de su tipo (interno o externo).
+std::string validarCuentaDeAsesor(TipoAsesor tipo, Rol rolDeLaCuenta);
+inline constexpr const char* kCuentaYaLigada = "Esa cuenta ya está ligada a otro asesor.";
+inline constexpr const char* kCuentaNoExiste = "No existe la cuenta de usuario seleccionada.";
+inline constexpr const char* kFormatoNoExiste = "No se encontró el formato.";
 std::string validarEvaluacion(const Evaluacion& e);
 
 // RF-13. Valida un cambio de estado de una entrega. Las reglas:

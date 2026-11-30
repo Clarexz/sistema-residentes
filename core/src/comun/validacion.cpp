@@ -79,6 +79,20 @@ std::string validarFecha(const FechaActividad& f) {
         return "Una fecha general necesita el periodo al que pertenece.";
     }
     if (vacio(f.descripcion)) return "Escribe una descripción de la fecha.";
+    if (f.numeroEvaluacion < 0 || f.numeroEvaluacion > 3) {
+        return "La evaluación que cierra debe ser la 1.ª, 2.ª o 3.ª.";
+    }
+    if (f.tipoDocumentoId < 0) return "El formato de la fecha no es válido.";
+    return {};
+}
+
+std::string validarCuentaDeAsesor(TipoAsesor tipo, Rol rol) {
+    const Rol esperado = tipo == TipoAsesor::Interno ? Rol::AsesorInterno : Rol::AsesorExterno;
+    if (rol != esperado) {
+        return tipo == TipoAsesor::Interno
+                   ? "La cuenta de un asesor interno debe tener el rol Asesor interno."
+                   : "La cuenta de un asesor externo debe tener el rol Asesor externo.";
+    }
     return {};
 }
 

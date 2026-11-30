@@ -9,7 +9,7 @@
 //  - Cualquier cambio a este archivo va en un PR propio con etiqueta "contrato"
 //    y lo aprueban Caleb y Said. El mock se actualiza en el mismo PR.
 //
-// Versión del contrato: 1
+// Versión del contrato: 2 (cambios respecto a la 1 marcados con "v2").
 #pragma once
 
 #include <cstdint>
@@ -20,7 +20,7 @@
 
 namespace sr {
 
-inline constexpr int kVersionContrato = 1;
+inline constexpr int kVersionContrato = 2;
 
 // ---------------------------------------------------------------------------
 // Resultado de cada operación
@@ -29,14 +29,14 @@ inline constexpr int kVersionContrato = 1;
 // Códigos de error comunes. Los servicios pueden usar otros, siempre en
 // minúsculas con guion bajo, y deben documentarlos junto al método.
 namespace codigo {
-inline constexpr const char* kNoAutorizado = "no_autorizado";       // sin permiso
+inline constexpr const char* kNoAutorizado = "no_autorizado";  // sin permiso
 inline constexpr const char* kNoEncontrado = "no_encontrado";
-inline constexpr const char* kDatosInvalidos = "datos_invalidos";   // validación
-inline constexpr const char* kDuplicado = "duplicado";              // llave repetida
-inline constexpr const char* kCredenciales = "credenciales";        // login fallido
+inline constexpr const char* kDatosInvalidos = "datos_invalidos";  // validación
+inline constexpr const char* kDuplicado = "duplicado";             // llave repetida
+inline constexpr const char* kCredenciales = "credenciales";       // login fallido
 inline constexpr const char* kCuentaBloqueada = "cuenta_bloqueada";
-inline constexpr const char* kSinConexion = "sin_conexion";         // MySQL no responde
-inline constexpr const char* kArchivo = "archivo";                  // error de disco
+inline constexpr const char* kSinConexion = "sin_conexion";  // MySQL no responde
+inline constexpr const char* kArchivo = "archivo";           // error de disco
 inline constexpr const char* kNoImplementado = "no_implementado";
 inline constexpr const char* kInterno = "interno";
 }  // namespace codigo
@@ -91,6 +91,16 @@ enum class EstadoDoc { Pendiente, Entregado, EnRevision, ConCorrecciones, Comple
 
 enum class TipoReporte { Alumnos, Proyectos, Documentos, Avances };
 
+// v2. Estado agregado de una residencia para la lista de Seguimiento y los contadores.
+// Se evalúa en este orden y gana el primero que se cumple, tomando la última versión de
+// cada formato:
+//   PorRevisar       algún formato está Entregado o EnRevision (le toca a la coordinación)
+//   ConCorrecciones  algún formato está ConCorrecciones (le toca al alumno)
+//   SinEntregar      falta algún formato obligatorio
+//   Terminado        todos los obligatorios están Completado
+// Todos solo se usa como filtro.
+enum class EstadoSeguimiento { Todos, PorRevisar, ConCorrecciones, SinEntregar, Terminado };
+
 // Acciones que se controlan por rol (RF-18). La interfaz usa permitido() para
 // mostrar u ocultar menús y botones; el backend lo vuelve a validar.
 enum class Accion {
@@ -104,7 +114,7 @@ enum class Accion {
     AsignarAsesores,
     EditarFechasYEtapas,
     SubirDocumentos,
-    RevisarDocumentos,     // cambiar estado de una entrega
+    RevisarDocumentos,  // cambiar estado de una entrega
     VerDocumentos,
     CalificarEvaluaciones,
     VerEvaluaciones,
@@ -123,9 +133,10 @@ struct Sesion {
     std::string usuario;
     std::string nombre;
     Rol rol = Rol::Alumno;
+    int64_t asesorId = 0;  // v2: asesor ligado a este usuario (roles de asesor), 0 si no tiene
 };
 
-struct Usuario {  // RF-02
+struct Usuario {     // RF-02
     int64_t id = 0;  // 0 = nuevo
     std::string usuario;
     std::string nombre;
@@ -133,7 +144,7 @@ struct Usuario {  // RF-02
     bool activo = true;
 };
 
-struct Alumno {  // RF-03
+struct Alumno {             // RF-03
     std::string matricula;  // número de control, llave
     std::string nombre;
     std::string carrera;
@@ -149,6 +160,7 @@ struct Asesor {  // RF-05
     std::string departamento;  // o empresa, si es externo
     std::string correo;
     std::string telefono;
+    int64_t usuarioId = 0;  // v2: cuenta con la que entra y califica, 0 = sin cuenta
 };
 
 struct Proyecto {  // RF-04, RF-15
@@ -158,9 +170,9 @@ struct Proyecto {  // RF-04, RF-15
     std::string objetivo;
     std::string empresa;
     std::string carreraRequerida;
-    std::string periodo;    // p. ej. "AGO-DIC 2026"
-    int64_t asesorId = 0;   // 0 = sin asesor
-    bool enBanco = false;   // propuesta del Banco de Proyectos (F31)
+    std::string periodo;   // p. ej. "AGO-DIC 2026"
+    int64_t asesorId = 0;  // 0 = sin asesor
+    bool enBanco = false;  // propuesta del Banco de Proyectos (F31)
 };
 
 struct Residencia {  // RF-05, RF-07: une alumno, proyecto y asesores
@@ -180,6 +192,10 @@ struct FechaActividad {  // RF-06
     std::string tipo;  // entrega, evaluación, actividad...
     std::string fecha;
     std::string descripcion;
+    // v2: a qué vence esta fecha (opcional, 0 = no aplica). Con esto se sabe quién va atrasado
+    // y qué evaluaciones vencen pronto.
+    int64_t tipoDocumentoId = 0;  // fecha límite de entrega de ese formato
+    int numeroEvaluacion = 0;     // 1, 2 o 3: cierre de esa evaluación
 };
 
 struct TipoDocumento {  // RF-08, RF-11: formatos oficiales (F24, F37, ...)
@@ -195,12 +211,13 @@ struct EntregaDocumento {  // RF-09, RF-10, RF-13
     int64_t id = 0;
     int64_t residenciaId = 0;
     int64_t tipoDocumentoId = 0;
-    int version = 1;  // cada carga del mismo formato crea una versión nueva
+    int version = 1;            // cada carga del mismo formato crea una versión nueva
     std::string nombreArchivo;  // nombre original del archivo
     std::string sha256;         // huella para comprobar que no cambió (RNF-11)
     EstadoDoc estado = EstadoDoc::Entregado;
     std::string fechaEntrega;
-    int64_t subidoPor = 0;  // usuario
+    int64_t subidoPor = 0;    // usuario
+    int64_t tamanoBytes = 0;  // v2
 };
 
 struct CambioEstado {  // RF-13, RF-19
@@ -229,6 +246,59 @@ struct ResultadoBusqueda {  // RF-14
     std::string id;  // matrícula o id numérico como texto
     std::string titulo;
     std::string detalle;
+};
+
+// v2. Una fila de la lista de Seguimiento (Inicio la usa para "Revisa primero").
+struct ResumenResidencia {
+    int64_t residenciaId = 0;
+    std::string matricula;
+    std::string nombre;
+    std::string carrera;
+    std::string periodo;
+    std::string etapaActual;
+    int64_t asesorInternoId = 0;
+    int64_t asesorExternoId = 0;
+    EstadoSeguimiento estado = EstadoSeguimiento::SinEntregar;
+    // Documento que espera revisión (estado PorRevisar): el más antiguo. Vacío/0 si no hay.
+    std::string formatoEnEspera;  // clave, p. ej. "F24"
+    int64_t entregaEnEsperaId = 0;
+    int diasEsperando = 0;
+    // Hay una fecha límite de entrega ya pasada (FechaActividad.tipoDocumentoId) cuyo formato
+    // no tiene ninguna entrega.
+    bool atrasado = false;
+};
+
+struct FiltroSeguimiento {
+    Filtro base;          // texto (nombre o matrícula) y paginación
+    std::string periodo;  // vacío = todos
+    EstadoSeguimiento estado = EstadoSeguimiento::Todos;
+    std::string carrera;   // vacío = todas
+    int64_t asesorId = 0;  // 0 = todos (un asesor solo ve los suyos de todos modos)
+    // Orden: los que llevan más días esperando primero; luego por nombre.
+};
+
+// v2. Contadores de Inicio y de las pestañas de Seguimiento. Con la sesión de un asesor,
+// solo cuenta sus residencias.
+struct ResumenPanel {
+    int activos = 0;  // residencias del periodo que no están Terminado
+    int porRevisar = 0;
+    int conCorrecciones = 0;
+    int sinEntregar = 0;
+    int terminados = 0;
+    int atrasados = 0;             // con atrasado == true
+    int evaluacionesProximas = 0;  // calificaciones que faltan con cierre en los próximos 7 días
+};
+
+// v2. Una fila de "¿Cómo van las entregas este periodo?". Un mes es el de alguna fecha límite
+// de entrega (FechaActividad.tipoDocumentoId) del periodo.
+struct AvanceMes {
+    std::string mes;      // "AAAA-MM"
+    bool futuro = false;  // el mes no ha empezado: todos los contadores en 0
+    // Para las fechas límite de ese mes que ya pasaron, por residencia:
+    int alCorriente = 0;  // todos esos formatos Completado
+    int porRevisar = 0;   // todos entregados, alguno sin completar
+    int atrasados = 0;    // alguno sin entregar
+    std::vector<std::string> matriculasAtrasados;
 };
 
 struct TablaReporte {  // RF-17: la interfaz la muestra y la exporta a CSV
@@ -283,8 +353,7 @@ class IProyectoService {  // RF-04, RF-15
 public:
     virtual ~IProyectoService() = default;
     // soloBanco = true: solo propuestas del Banco de Proyectos.
-    virtual Result<Pagina<Proyecto>> buscar(const Sesion& s, const Filtro& f,
-                                            bool soloBanco) = 0;
+    virtual Result<Pagina<Proyecto>> buscar(const Sesion& s, const Filtro& f, bool soloBanco) = 0;
     virtual Result<Proyecto> obtener(const Sesion& s, int64_t proyectoId) = 0;
     virtual Result<int64_t> guardar(const Sesion& s, const Proyecto& p) = 0;
 };
@@ -303,6 +372,9 @@ public:
     virtual Result<std::vector<FechaActividad>> fechas(const Sesion& s, int64_t residenciaId,
                                                        const std::string& periodo) = 0;
     virtual Result<int64_t> guardarFecha(const Sesion& s, const FechaActividad& f) = 0;
+    // v2. Lista de Seguimiento con su estado agregado. Requiere VerAlumnos o VerDocumentos.
+    virtual Result<Pagina<ResumenResidencia>> buscar(const Sesion& s,
+                                                     const FiltroSeguimiento& f) = 0;
 };
 
 class IDocumentoService {  // RF-08 a RF-11, RF-13, RF-19
@@ -323,11 +395,9 @@ public:
     virtual Result<Vacio> cambiarEstado(const Sesion& s, int64_t entregaId, EstadoDoc nuevo,
                                         const std::string& observaciones) = 0;
     // Todas las versiones de un formato de una residencia, de la más nueva a la más vieja.
-    virtual Result<std::vector<EntregaDocumento>> versiones(const Sesion& s,
-                                                            int64_t residenciaId,
+    virtual Result<std::vector<EntregaDocumento>> versiones(const Sesion& s, int64_t residenciaId,
                                                             int64_t tipoDocumentoId) = 0;
-    virtual Result<std::vector<CambioEstado>> historial(const Sesion& s,
-                                                        int64_t entregaId) = 0;
+    virtual Result<std::vector<CambioEstado>> historial(const Sesion& s, int64_t entregaId) = 0;
     // Ruta local del archivo guardado, para abrirlo con el programa del sistema.
     virtual Result<std::string> rutaArchivo(const Sesion& s, int64_t entregaId) = 0;
 };
@@ -346,6 +416,14 @@ public:
     virtual ~IBusquedaService() = default;
     virtual Result<std::vector<ResultadoBusqueda>> buscar(const Sesion& s,
                                                           const std::string& texto) = 0;
+};
+
+class IPanelService {  // v2: Inicio (RF-06, RF-07, RF-11, RF-12)
+public:
+    virtual ~IPanelService() = default;
+    virtual Result<ResumenPanel> resumen(const Sesion& s, const std::string& periodo) = 0;
+    virtual Result<std::vector<AvanceMes>> avancePorMes(const Sesion& s,
+                                                        const std::string& periodo) = 0;
 };
 
 class IReporteService {  // RF-17
@@ -381,7 +459,12 @@ struct Backend {
     std::unique_ptr<IEvaluacionService> evaluaciones;
     std::unique_ptr<IBusquedaService> busqueda;
     std::unique_ptr<IReporteService> reportes;
+    std::unique_ptr<IPanelService> panel;  // v2
 };
+
+// v2. Lee config.ini (secciones [backend], [mysql] y [documentos], ver config.ejemplo.ini).
+// Claves que falten se quedan con su valor por omisión.
+Result<Config> cargarConfig(const std::string& rutaIni);
 
 // Crea el backend según config.modo. En modo Mock no se conecta a nada.
 Result<std::shared_ptr<Backend>> crearBackend(const Config& config);

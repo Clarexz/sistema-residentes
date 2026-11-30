@@ -1,7 +1,10 @@
 #include "comun/texto.h"
 
 #include <cctype>
+#include <chrono>
+#include <cstdio>
 #include <ctime>
+#include <optional>
 
 namespace sr::comun {
 
@@ -99,6 +102,36 @@ bool esFechaIso(std::string_view s) {
     bool bisiesto = (anio % 4 == 0 && anio % 100 != 0) || anio % 400 == 0;
     int max = kDias[mes - 1] + (mes == 2 && bisiesto ? 1 : 0);
     return dia <= max;
+}
+
+namespace {
+
+std::optional<std::chrono::sys_days> diaDe(std::string_view s) {
+    s = s.substr(0, 10);
+    if (!esFechaIso(s)) return std::nullopt;
+    std::chrono::year_month_day f{
+        std::chrono::year{std::stoi(std::string(s.substr(0, 4)))},
+        std::chrono::month{static_cast<unsigned>(std::stoi(std::string(s.substr(5, 2))))},
+        std::chrono::day{static_cast<unsigned>(std::stoi(std::string(s.substr(8, 2))))}};
+    return std::chrono::sys_days{f};
+}
+
+}  // namespace
+
+int diasEntre(std::string_view desde, std::string_view hasta) {
+    auto a = diaDe(desde), b = diaDe(hasta);
+    if (!a || !b) return 0;
+    return static_cast<int>((*b - *a).count());
+}
+
+std::string sumarDias(std::string_view fecha, int dias) {
+    auto d = diaDe(fecha);
+    if (!d) return {};
+    std::chrono::year_month_day f{*d + std::chrono::days{dias}};
+    char buf[11];
+    std::snprintf(buf, sizeof buf, "%04d-%02u-%02u", static_cast<int>(f.year()),
+                  static_cast<unsigned>(f.month()), static_cast<unsigned>(f.day()));
+    return buf;
 }
 
 bool esCorreo(std::string_view s) {
