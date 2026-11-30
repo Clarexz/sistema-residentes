@@ -3,6 +3,7 @@
 
 #include <memory>
 
+#include "comun/seguimiento.h"
 #include "mysql/conexion.h"
 #include "sr/api.h"
 
@@ -118,7 +119,20 @@ public:
     Result<ResumenPanel> resumen(const Sesion& s, const std::string& periodo) override;
     Result<std::vector<AvanceMes>> avancePorMes(const Sesion& s,
                                                 const std::string& periodo) override;
+    Result<Periodos> periodos(const Sesion& s) override;
 };
+
+// Lectura compartida entre servicios (definidas en mysql_documentos.cpp).
+// kColumnasEntrega usa el alias "e" para entrega_documento.
+extern const char* const kColumnasEntrega;
+EntregaDocumento leerEntrega(sql::ResultSet& rs);
+TipoDocumento leerTipo(sql::ResultSet& rs);
+
+// v2. Datos de Seguimiento de las residencias que ve la sesión (todas si periodo está vacío),
+// en pocas consultas. Definida en mysql_residencias.cpp; la usan buscar y MySqlPanel.
+std::vector<comun::DatosSeguimiento> cargarSeguimiento(Conexion& c, const Sesion& s,
+                                                       const std::string& periodo);
+std::vector<TipoDocumento> cargarTipos(Conexion& c);
 
 // Rol del contrato <-> valor del ENUM usuario.rol.
 const char* rolABase(Rol r);

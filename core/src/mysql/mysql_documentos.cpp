@@ -44,7 +44,9 @@ EstadoDoc estadoDeBase(const std::string& s) {
     return EstadoDoc::Pendiente;
 }
 
-constexpr const char* kColumnasEntrega =
+}  // namespace
+
+const char* const kColumnasEntrega =
     "e.id, e.residencia_id, e.tipo_documento_id, e.version, e.nombre_archivo, e.sha256, "
     "e.estado, DATE_FORMAT(e.fecha_entrega, '%Y-%m-%d %H:%i:%s') AS fecha_entrega, e.subido_por, "
     "e.tamano_bytes";
@@ -68,6 +70,8 @@ TipoDocumento leerTipo(sql::ResultSet& rs) {
     return {rs.getInt64("id"),  texto(rs, "clave"),      texto(rs, "nombre"),
             texto(rs, "etapa"), texto(rs, "url_openkm"), rs.getBoolean("obligatorio")};
 }
+
+namespace {
 
 bool existe(Conexion& c, const char* consulta, int64_t id) {
     auto ps = c.preparar(consulta);
