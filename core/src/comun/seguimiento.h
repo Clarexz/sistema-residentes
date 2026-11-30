@@ -45,6 +45,23 @@ int evaluacionesProximas(const std::vector<DatosSeguimiento>& datos,
 
 ResumenPanel resumirPanel(const std::vector<ResumenResidencia>& filas, int evaluacionesProximas);
 
+// v3. Documentos que esperan revisión (última versión en Entregado o EnRevision).
+int documentosPorRevisar(const std::vector<DatosSeguimiento>& datos);
+
+// v3. Una fecha de un periodo (general o de alguna de sus residencias).
+struct FechaDePeriodo {
+    std::string periodo;
+    std::string fecha;  // "AAAA-MM-DD"
+};
+
+// v3. Regla de Periodos (ver sr/api.h). `nombres` son todos los periodos que ve la sesión;
+// `fechas`, las fechas de esos periodos (las de otros se ignoran).
+Periodos periodosDe(const std::vector<std::string>& nombres,
+                    const std::vector<FechaDePeriodo>& fechas, const std::string& hoy);
+
+// v3. true si el rol ve todas las residencias (no solo las suyas).
+bool veTodasLasResidencias(Rol rol);
+
 // Un renglón por mes con alguna fecha límite de entrega, en orden. `generales` son las fechas
 // generales del periodo (para que salgan los meses aunque no haya residencias).
 std::vector<AvanceMes> avancePorMes(const std::vector<DatosSeguimiento>& datos,

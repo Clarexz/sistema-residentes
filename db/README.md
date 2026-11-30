@@ -24,6 +24,7 @@ GRANT ALL PRIVILEGES ON sr_test.* TO 'sr_app'@'localhost';  -- las pruebas recre
 ```sh
 # 2. Esquema y semillas, en orden, en cada base (aquí sistema_residentes).
 mysql -u root -p sistema_residentes -e "source db/migraciones/001_esquema.sql"
+mysql -u root -p sistema_residentes -e "source db/migraciones/002_fechas_ligadas.sql"
 mysql -u root -p sistema_residentes -e "source db/semillas/001_catalogos.sql"
 mysql -u root -p sistema_residentes -e "source db/semillas/900_desarrollo.sql"
 ```
@@ -31,6 +32,23 @@ mysql -u root -p sistema_residentes -e "source db/semillas/900_desarrollo.sql"
 La contraseña de `sr_app` va en tu `config.ini` (nunca en el repositorio). La app nunca usa `root` (RNF-10).
 
 Para empezar de cero: `DROP DATABASE sistema_residentes;` y repetir los pasos.
+
+### Datos de demostración (opcional)
+
+`db/demostracion/datos.sql` llena la base con los mismos datos del backend simulado: usuarios de
+prueba por rol, 8 alumnos, 4 asesores, 5 proyectos, 3 residencias de AGO-DIC 2026 con fechas,
+entregas en varios estados, historial y evaluaciones. Sirve para presentar o tomar capturas con
+`modo=mysql` y que se vea igual que con `modo=mock`.
+
+```sh
+mysql -u root -p sistema_residentes -e "source db/demostracion/datos.sql"
+```
+
+- Va después de las migraciones y de las semillas 001 y 900. Se puede volver a correr.
+- Las entregas no tienen archivo en disco: abrir uno responde `archivo`, igual que en el mock.
+- Nunca en la PC de la universidad: `sr_base` no lo aplica y las pruebas solo lo cargan en
+  `DemostracionPrueba`, que compara MySQL contra el mock respuesta por respuesta. Si cambias los
+  datos del mock (`core/src/mock/`), cambia este archivo en el mismo PR.
 
 ## Instalación en la PC de la universidad (`sr_base`)
 
