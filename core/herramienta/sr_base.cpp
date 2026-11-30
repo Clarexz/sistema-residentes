@@ -3,7 +3,7 @@
 //
 //   sr_base instalar --db <carpeta db> --config <config.ini> --documentos <carpeta>
 //                    [--host localhost] [--puerto 3306] [--base sistema_residentes]
-//                    [--usuario-mysql root] [--admin admin]
+//                    [--usuario-mysql root] [--admin admin] [--usuario-app sr_app]
 //   sr_base migrar   --db <carpeta db> [--host ...] [--puerto ...] [--base ...]
 //                    [--usuario-mysql root]
 //   sr_base respaldar --config <config.ini> --destino <carpeta> [--mysqldump <ruta>]
@@ -14,7 +14,8 @@
 //   SR_MYSQL_CONTRASENA  la de la cuenta de MySQL con permisos (root); respaldar no la
 //                        necesita: usa el usuario de la app de config.ini
 //   SR_ADMIN_CONTRASENA  la del administrador inicial del sistema (solo instalar)
-// Si una no está definida, se pide en la terminal.
+// Si una no está definida, se lee una línea de la entrada estándar (en la terminal, o en
+// orden desde un archivo: así las pasa el instalador, ver installer/setup.iss).
 #include <cstdlib>
 #include <iostream>
 #include <map>
@@ -28,7 +29,8 @@ namespace {
 int uso() {
     std::cerr << "Uso:\n"
                  "  sr_base instalar --db <carpeta> --config <config.ini> --documentos <carpeta>"
-                 " [--host H] [--puerto N] [--base B] [--usuario-mysql U] [--admin U]\n"
+                 " [--host H] [--puerto N] [--base B] [--usuario-mysql U] [--admin U]"
+                 " [--usuario-app U]\n"
                  "  sr_base migrar --db <carpeta> [--host H] [--puerto N] [--base B]"
                  " [--usuario-mysql U]\n"
                  "  sr_base respaldar --config <config.ini> --destino <carpeta>"
@@ -44,6 +46,12 @@ std::string secreto(const char* variable, const char* pregunta) {
     std::cout << pregunta << ": " << std::flush;
     std::string r;
     std::getline(std::cin, r);
+    // El instalador manda las contraseñas en un archivo UTF-8 (con BOM y fin de línea CRLF).
+    static bool primera = true;
+    if (primera && r.rfind("\xEF\xBB\xBF", 0) == 0) r.erase(0, 3);
+    primera = false;
+    if (!r.empty() && r.back() == '\r') r.pop_back();
+    if (!std::cin.good()) std::cout << '\n';
     return r;
 }
 
@@ -70,6 +78,7 @@ int main(int argc, char** argv) {
     leer("base", o.base);
     leer("usuario-mysql", o.usuarioAdminMySql);
     leer("admin", o.usuarioAdmin);
+    leer("usuario-app", o.usuarioApp);
     if (auto it = a.find("puerto"); it != a.end()) {
         try {
             o.puerto = std::stoi(it->second);

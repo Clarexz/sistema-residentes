@@ -29,6 +29,9 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - Respaldo: `sr_base respaldar` (mysqldump + carpeta de documentos, con el usuario de la app) y
   `sr_base restaurar` (con root; prueba la huella y carga en una base temporal antes de cambiar
   nada). Sus pruebas (`RespaldoPrueba.*`) necesitan `mysqldump` en el PATH o `SR_TEST_MYSQLDUMP`.
+- Instalador: `installer/setup.iss` (Inno Setup 6.3+). La parte de MySQL y `sr_base` es de Caleb;
+  las líneas "Interfaz (Said)" las llena Said. Cómo compilarlo y la prueba en la VM limpia están
+  en `installer/README.md`; no se puede compilar desde Linux.
 
 ## Integración continua (GitHub Actions)
 `.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
