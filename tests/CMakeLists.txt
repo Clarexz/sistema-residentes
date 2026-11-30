@@ -20,6 +20,7 @@ if(SR_CON_MYSQL)
         test_mysql_alumnos.cpp
         test_mysql_asesores.cpp
         test_mysql_busqueda.cpp
+        test_mysql_demostracion.cpp
         test_mysql_documentos.cpp
         test_mysql_evaluaciones.cpp
         test_mysql_instalacion.cpp
