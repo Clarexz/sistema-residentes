@@ -56,6 +56,7 @@ if(SR_CON_MYSQL)
             src/mysql/mysql_busqueda.cpp
             src/mysql/mysql_documentos.cpp
             src/mysql/mysql_evaluaciones.cpp
+            src/mysql/mysql_panel.cpp
             src/mysql/mysql_proyectos.cpp
             src/mysql/mysql_reportes.cpp
             src/mysql/mysql_residencias.cpp
