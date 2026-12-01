@@ -87,6 +87,8 @@ Aquí se hace el trabajo diario.
 - **Documentos.** Cada formato con su estado y de quién es el turno ("Te toca revisarlo", "Ana debe corregirlo", "Nada pendiente"). El botón **Subir documento** sirve para cargar cualquier formato.
 - **Historial.** Pulsa un documento y abajo verás cada versión, con las observaciones que se pidieron.
 
+![Seguimiento: calificaciones, lista de documentos con su estado e historial de versiones](img/seguimiento-documentos.png)
+
 ![Seguimiento visto por una asesora: Capturar calificación](img/seguimiento-asesor.png)
 
 La asesora ve solo a sus residentes y, en vez de aprobar, su siguiente paso es **Capturar calificación**.
