@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  release:            # por si GitHub no dispara el push de una etiqueta creada desde Releases
+    types: [published]
   pull_request:
   workflow_dispatch:
 
@@ -170,7 +172,8 @@ jobs:
           path: build/windows-release/instalador/*.exe
           if-no-files-found: error
 
-      # Al empujar una etiqueta vX.Y.Z se publica el release con el instalador ya probado por la CI.
+      # Con una etiqueta vX.Y.Z se publica el release con el instalador ya probado por la CI. Si el
+      # release ya existe (se creó en GitHub junto con la etiqueta), solo se le adjunta el instalador.
       - name: Publicar release
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -178,5 +181,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $exe = Get-ChildItem build\windows-release\instalador\*.exe | Select-Object -First 1
-          gh release create $env:GITHUB_REF_NAME $exe.FullName --repo $env:GITHUB_REPOSITORY `
-            --title "Sistema Residentes $env:GITHUB_REF_NAME" --notes-file installer\NOTAS-RELEASE.md
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME $exe.FullName --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo adjuntar el instalador al release.' }
+            $notas = gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --json body --jq .body
+            if (-not $notas) { gh release edit $env:GITHUB_REF_NAME --notes-file installer\NOTAS-RELEASE.md --repo $env:GITHUB_REPOSITORY }
+          } else {
+            gh release create $env:GITHUB_REF_NAME $exe.FullName --repo $env:GITHUB_REPOSITORY `
+              --title "Sistema Residentes $env:GITHUB_REF_NAME" --notes-file installer\NOTAS-RELEASE.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar el release.' }
