@@ -24,6 +24,7 @@
 #include "pantallas/inicio/PantallaInicio.h"
 #include "pantallas/reportes/PantallaReportes.h"
 #include "pantallas/seguimiento/PantallaSeguimiento.h"
+#include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
 using namespace estilo;
@@ -257,4 +258,21 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
     abrirSeguimiento({sr::EstadoSeguimiento::PorRevisar, 0, false});
     QCoreApplication::processEvents();
     grab().save(QDir(carpeta).filePath("1-Seguimiento-por-revisar.png"));
+    // Panel lateral del formulario "Registrar estudiante": se abre con el botón real y un temporizador
+    // lo fotografía y lo cierra, así el modo captura nunca se queda esperando.
+    if (botones_.contains(Pantalla::Estudiantes)) {
+        ir(Pantalla::Estudiantes);
+        QCoreApplication::processEvents();
+        QPushButton* abrir = nullptr;
+        for (auto* b : pantallas_[Pantalla::Estudiantes]->findChildren<QPushButton*>())
+            if (b->text() == "Registrar estudiante") abrir = b;
+        if (abrir) {
+            const QString ruta = QDir(carpeta).filePath("formulario.png");
+            QTimer::singleShot(450, this, [this, ruta] {
+                grab().save(ruta);
+                for (auto* f : findChildren<Formulario*>()) f->cerrar();
+            });
+            abrir->click();  // regresa cuando el temporizador cierra el panel
+        }
+    }
 }
