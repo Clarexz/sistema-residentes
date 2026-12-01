@@ -10,6 +10,8 @@ qt_add_executable(SistemaResidentes WIN32
     nucleo/Estilo.cpp
     nucleo/Iconos.h
     nucleo/Iconos.cpp
+    nucleo/PruebaFlujos.h
+    nucleo/PruebaFlujos.cpp
     nucleo/VentanaPrincipal.h
     nucleo/VentanaPrincipal.cpp
     widgets/Widgets.h
@@ -20,6 +22,8 @@ qt_add_executable(SistemaResidentes WIN32
     widgets/Formulario.cpp
     pantallas/PantallaBase.h
     pantallas/PantallaBase.cpp
+    pantallas/login/PantallaLogin.h
+    pantallas/login/PantallaLogin.cpp
     pantallas/inicio/PantallaInicio.h
     pantallas/inicio/PantallaInicio.cpp
     pantallas/seguimiento/SiguientePaso.h

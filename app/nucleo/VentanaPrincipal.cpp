@@ -1,6 +1,9 @@
 #include "nucleo/VentanaPrincipal.h"
 
 #include <QApplication>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QTextStream>
 #include <QButtonGroup>
 #include <QDesktopServices>
 #include <QDir>
@@ -8,6 +11,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTimer>
@@ -24,6 +29,7 @@
 #include "pantallas/inicio/PantallaInicio.h"
 #include "pantallas/reportes/PantallaReportes.h"
 #include "pantallas/seguimiento/PantallaSeguimiento.h"
+#include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
 using namespace estilo;
@@ -31,7 +37,9 @@ using namespace estilo;
 VentanaPrincipal::VentanaPrincipal(Contexto ctx, QWidget* parent)
     : QMainWindow(parent), ctx_(std::move(ctx)) {
     setWindowTitle("Residencias ITR");
-    setMinimumSize(1180, 720);
+    // 780 de alto: con menos, el menú lateral se aplastaba (el texto del perfil y la tarjeta de formatos
+    // salían cortados) porque Qt no cuenta las líneas de más de los textos con salto de línea al calcular el mínimo.
+    setMinimumSize(1180, 780);
     resize(1440, 900);
 
     auto* central = new QWidget(this);
@@ -126,25 +134,46 @@ QWidget* VentanaPrincipal::armarSidebar() {
     auto* perfil = new QFrame(side);
     perfil->setProperty("rol", "perfil");
     perfil->setAttribute(Qt::WA_StyledBackground);
-    auto* ph = new QHBoxLayout(perfil);
-    ph->setContentsMargins(12, 12, 8, 12);
+    auto* pv0 = new QVBoxLayout(perfil);
+    pv0->setContentsMargins(12, 12, 10, 10);
+    pv0->setSpacing(8);
+    auto* ph = new QHBoxLayout;
     ph->setSpacing(10);
     const QString nombre = conv::q(ctx_.sesion.nombre);
-    ph->addWidget(new ui::Iniciales(conv::iniciales(nombre), 38, Qt::white, kMarino, perfil));
+    ph->addWidget(new ui::Iniciales(conv::iniciales(nombre), 38, Qt::white, kMarino, perfil), 0, Qt::AlignTop);
     auto* pv = new QVBoxLayout;
     pv->setSpacing(0);
     auto* pn = ui::etiqueta(conv::nombreCorto(nombre), "perfilNombre", perfil);
+    pn->setWordWrap(true);
+    auto* pr = ui::etiqueta(conv::textoRol(ctx_.sesion.rol), "perfilRol", perfil);
+    pr->setWordWrap(true);
     pv->addWidget(pn);
-    pv->addWidget(ui::etiqueta(conv::textoRol(ctx_.sesion.rol), "perfilRol", perfil));
+    pv->addWidget(pr);
     ph->addLayout(pv, 1);
+    pv0->addLayout(ph);
+    // Acciones de la sesión en su propia fila, para que nombre y cargo se lean enteros.
+    auto* acciones = new QHBoxLayout;
+    acciones->setSpacing(4);
+    acciones->addStretch(1);
+    auto* clave = new QPushButton(perfil);
+    clave->setProperty("rol", "icoSide");
+    clave->setIcon(iconos::icono("key-round", kMarinoTxt, 17));
+    clave->setToolTip("Cambiar contraseña");
+    clave->setAccessibleName("Cambiar contraseña");
+    clave->setCursor(Qt::PointingHandCursor);
+    clave->setFixedSize(30, 30);
+    connect(clave, &QPushButton::clicked, this, &VentanaPrincipal::cambiarContrasena);
+    acciones->addWidget(clave);
     auto* salir = new QPushButton(perfil);
     salir->setProperty("rol", "icoSide");
     salir->setIcon(iconos::icono("log-out", kMarinoTxt, 17));
     salir->setToolTip("Cerrar sesión");
+    salir->setAccessibleName("Cerrar sesión");
     salir->setCursor(Qt::PointingHandCursor);
     salir->setFixedSize(30, 30);
     connect(salir, &QPushButton::clicked, this, &VentanaPrincipal::cerrarSesion);
-    ph->addWidget(salir, 0, Qt::AlignVCenter);
+    acciones->addWidget(salir);
+    pv0->addLayout(acciones);
     lay->addWidget(perfil);
     lay->addSpacing(16);
 
@@ -226,6 +255,26 @@ QWidget* VentanaPrincipal::armarSidebar() {
     return side;
 }
 
+void VentanaPrincipal::cambiarContrasena() {
+    Formulario f("Cambiar contraseña", "Usa la contraseña nueva la próxima vez que entres.",
+                 {{"actual", "Contraseña actual", Campo::Tipo::Contrasena, {}, true},
+                  {"nueva", "Contraseña nueva", Campo::Tipo::Contrasena, {}, true},
+                  {"confirmar", "Confirmar contraseña nueva", Campo::Tipo::Contrasena, {}, true}},
+                 "Cambiar contraseña",
+                 [this](const Formulario::Valores& v) -> QString {
+                     if (v["nueva"] != v["confirmar"]) return "La contraseña nueva y su confirmación no coinciden.";
+                     auto r = ctx_.backend->auth->cambiarContrasena(ctx_.sesion, v["actual"].toStdString(),
+                                                                    v["nueva"].toStdString());
+                     return r.ok ? QString() : conv::q(r.mensaje);
+                 },
+                 this);
+    if (f.exec() == QDialog::Accepted) {
+        statusBar()->show();
+        statusBar()->showMessage("Contraseña cambiada.", 4000);
+        QTimer::singleShot(4000, statusBar(), &QWidget::hide);
+    }
+}
+
 void VentanaPrincipal::abrirFormatos(QPushButton* origen) {
     auto r = ctx_.backend->documentos->tipos(ctx_.sesion);
     QMenu menu(this);
@@ -257,4 +306,75 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
     abrirSeguimiento({sr::EstadoSeguimiento::PorRevisar, 0, false});
     QCoreApplication::processEvents();
     grab().save(QDir(carpeta).filePath("1-Seguimiento-por-revisar.png"));
+    // El expediente desplazado hasta el final (Documentos e Historial), que en ventanas bajas queda fuera de vista.
+    for (auto* sa : seguimiento_->findChildren<QScrollArea*>()) {
+        if (sa->property("rol").toString() != "scroll") continue;
+        sa->verticalScrollBar()->setValue(sa->verticalScrollBar()->maximum());
+        QCoreApplication::processEvents();
+        grab().save(QDir(carpeta).filePath("1-Seguimiento-documentos-e-historial.png"));
+        sa->verticalScrollBar()->setValue(0);
+    }
+    // Panel lateral del formulario "Registrar estudiante": se abre con el botón real y un temporizador
+    // lo fotografía y lo cierra, así el modo captura nunca se queda esperando.
+    if (botones_.contains(Pantalla::Estudiantes)) {
+        ir(Pantalla::Estudiantes);
+        QCoreApplication::processEvents();
+        QPushButton* abrir = nullptr;
+        for (auto* b : pantallas_[Pantalla::Estudiantes]->findChildren<QPushButton*>())
+            if (b->text() == "Registrar estudiante") abrir = b;
+        if (abrir) {
+            const QString ruta = QDir(carpeta).filePath("formulario.png");
+            QTimer::singleShot(450, this, [this, ruta] {
+                grab().save(ruta);
+                for (auto* f : findChildren<Formulario*>()) f->cerrar();
+            });
+            abrir->click();  // regresa cuando el temporizador cierra el panel
+        }
+    }
+
+    pruebaPanelLateral();
+}
+
+// Prueba automática del panel lateral con eventos sintéticos: Esc, clic en el velo, Enter con
+// campos llenos y vacíos, y que la ventana de abajo quede bloqueada. Escribe el resultado a stdout.
+void VentanaPrincipal::pruebaPanelLateral() {
+    QTextStream out(stdout);
+    auto crear = [this](const QString& valor) {
+        Campo c{"x", "Nombre", Campo::Tipo::Texto, valor};
+        return new Formulario("Prueba", "Panel lateral", {c}, "Guardar",
+                              [](const Formulario::Valores&) { return QString(); }, this);
+    };
+    auto tecla = [](int k) {
+        QWidget* f = QApplication::focusWidget();
+        if (!f) return;
+        QKeyEvent ev(QEvent::KeyPress, k, Qt::NoModifier);
+        QCoreApplication::sendEvent(f, &ev);
+    };
+    auto probar = [&](const char* nombre, const QString& valor, const std::function<void(Formulario*)>& accion,
+                      int esperado) {
+        auto* f = crear(valor);
+        bool fondoBloqueado = false;
+        QTimer::singleShot(0, f, [&] {
+            fondoBloqueado = property("panelAbierto").toBool() && f->isAncestorOf(QApplication::focusWidget());
+            accion(f);
+        });
+        // Red de seguridad: si la acción no cierra el panel, se cierra para no bloquear la captura.
+        QTimer::singleShot(1500, f, [f] { f->cerrar(); });
+        const int r = f->exec();
+        const bool fondoRestaurado = !property("panelAbierto").toBool();
+        delete f;
+        const bool ok = r == esperado && fondoBloqueado && fondoRestaurado;
+        out << "Panel lateral " << nombre << ": " << (ok ? "OK" : "FALLO") << " (resultado " << r
+            << ", fondo bloqueado " << fondoBloqueado << ", restaurado " << fondoRestaurado << ")\n";
+    };
+    probar("Esc", "abc", [&](Formulario*) { tecla(Qt::Key_Escape); }, QDialog::Rejected);
+    probar("clic en el velo", "abc", [&](Formulario* f) {
+        QMouseEvent ev(QEvent::MouseButtonPress, QPointF(10, 10), QPointF(10, 10), Qt::LeftButton, Qt::LeftButton,
+                       Qt::NoModifier);
+        QCoreApplication::sendEvent(f, &ev);
+    }, QDialog::Rejected);
+    probar("Enter con campos llenos", "abc", [&](Formulario*) { tecla(Qt::Key_Return); }, QDialog::Accepted);
+    probar("Enter con campo obligatorio vacio (no cierra)", "", [&](Formulario*) { tecla(Qt::Key_Return); },
+           QDialog::Rejected);
+    out.flush();
 }

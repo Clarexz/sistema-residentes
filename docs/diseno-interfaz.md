@@ -77,7 +77,7 @@ No hay modo oscuro.
 ## Otras pantallas (con el mismo lenguaje)
 
 - **Banco de proyectos y Asesores:** buscador con selectores arriba y tarjetas horizontales (clave, título, empresa, carrera, asesor y estado), con la acción **Asignar residente** en acento (RF-04, RF-05, RF-15).
-- **Estudiantes, Usuarios y Fechas:** lista en una tarjeta con buscador. El formulario se abre en un panel lateral de 420 px, con validación bajo cada campo (RNF-01).
+- **Estudiantes, Usuarios y Fechas:** lista en una tarjeta con buscador. El formulario se abre en un panel lateral de 420 px que entra por la derecha sobre un velo marino, con validación bajo cada campo (RNF-01). Se cierra con Esc, clic fuera del panel, la X o Cancelar; mientras está abierto, el resto de la ventana queda bloqueado.
 - **Reportes:** tarjetas de reporte. Al abrir una se ve la tabla con **Exportar CSV** (RF-17).
 - **Login:** panel marino a la izquierda con el nombre del sistema y el formulario sobre blanco a la derecha (RF-01).
 
