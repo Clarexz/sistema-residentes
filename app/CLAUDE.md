@@ -24,7 +24,10 @@
 - Lee `config.ini` del directorio actual si existe; si no, usa el backend simulado.
 - Mientras no exista la pantalla de login, la sesión se abre con `--usuario` y `--contrasena`
   (por omisión `coordinacion`). Ej.: `SistemaResidentes.exe --usuario lgarza --contrasena asesor2026`.
-- `--captura <carpeta>` guarda una imagen de cada pantalla y sale (para revisar el diseño).
+- `--captura <carpeta>` guarda una imagen de cada pantalla y sale (para revisar el diseño). Con `--alto N` y
+  `--ancho N` (mínimos 780 y 1180) la ventana se pinta de ese tamaño aunque la pantalla sea más chica; sirve para
+  ver Inicio completo y para revisar el ancho mínimo. También guarda el expediente de Seguimiento desplazado hasta
+  Documentos e Historial.
 
 ## Pantalla nueva
 1. Clase en `pantallas/<modulo>/` que hereda de `PantallaBase` (o `PantallaCatalogo` si es una

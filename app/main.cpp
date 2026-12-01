@@ -22,6 +22,8 @@ int main(int argc, char* argv[]) {
     args.addOption({"contrasena", "Contraseña de ese usuario (provisional).", "contrasena", "coord2026"});
     args.addOption({"config", "Ruta de config.ini.", "ruta", "config.ini"});
     args.addOption({"captura", "Guarda una imagen de cada pantalla en esta carpeta y sale.", "carpeta"});
+    args.addOption({"alto", "Alto de la ventana en --captura (por omisión 900), p. ej. 1400 para ver Inicio completo.", "pixeles"});
+    args.addOption({"ancho", "Ancho de la ventana en --captura (por omisión 1440; el mínimo es 1180).", "pixeles"});
     args.process(app);
 
     sr::Config config;
@@ -55,7 +57,11 @@ int main(int argc, char* argv[]) {
     QObject::connect(&ventana, &VentanaPrincipal::cerrarSesion, &app, &QApplication::quit);
 
     if (args.isSet("captura")) {
-        ventana.resize(1440, 900);
+        const int ancho = args.isSet("ancho") ? qMax(1180, args.value("ancho").toInt()) : 1440;
+        const int alto = args.isSet("alto") ? qMax(780, args.value("alto").toInt()) : 900;
+        // Con --alto o --ancho la ventana se pinta sin mostrarse: así el sistema no la recorta al tamaño de la pantalla.
+        if (args.isSet("alto") || args.isSet("ancho")) ventana.setAttribute(Qt::WA_DontShowOnScreen);
+        ventana.resize(ancho, alto);
         ventana.show();
         QTimer::singleShot(300, &ventana, [&] {
             ventana.capturarTodo(args.value("captura"));

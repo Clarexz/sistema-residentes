@@ -137,8 +137,8 @@ void PantallaInicio::recargar() {
     // 3. Cola + fechas
     auto* fila = new QHBoxLayout;
     fila->setSpacing(20);
-    if (rc.ok) fila->addWidget(cola(rc.valor.elementos, rc.valor.total), 1);
-    fila->addWidget(fechas(proximas), 0);
+    if (rc.ok) fila->addWidget(cola(rc.valor.elementos, rc.valor.total), 3);
+    fila->addWidget(fechas(proximas), 2);
     contenido_->addLayout(fila);
     contenido_->addStretch(1);
 }
@@ -164,10 +164,17 @@ QWidget* PantallaInicio::tarjetaTarea(const QString& icono, const QString& varia
     linea->setProperty("rol", "linea");
     linea->setFixedHeight(1);
     v->addWidget(linea);
-    auto* p = new QHBoxLayout;
-    p->addWidget(ui::etiqueta(pie, "min", t), 1);
+    // El texto del pie y el enlace van uno sobre otro: lado a lado, en ventanas angostas el texto se
+    // quedaba con una columna de 70 px y se partía en cinco renglones. El pie reserva dos renglones para
+    // que las líneas de las cuatro tarjetas queden a la misma altura.
+    auto* piePie = ui::etiqueta(pie, "min", t);
+    piePie->setMinimumHeight(2 * piePie->fontMetrics().lineSpacing());
+    piePie->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    v->addWidget(piePie);
     auto* a = ui::boton(accion, "lnk", {}, t);
     a->setAttribute(Qt::WA_TransparentForMouseEvents);
+    auto* p = new QHBoxLayout;
+    p->addStretch(1);
     p->addWidget(a);
     v->addLayout(p);
     return t;
@@ -187,7 +194,6 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
     tot->setSpacing(28);
     auto total = [&](int n, const QString& txt, const QColor& c) {
         auto* w = new QWidget;
-        w->setMinimumHeight(56);
         auto* v = new QVBoxLayout(w);
         v->setContentsMargins(0, 0, 0, 0);
         v->setSpacing(0);
@@ -198,7 +204,9 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
         cuadro->setFixedSize(12, 12);
         cuadro->setStyleSheet(QStringLiteral("background:%1;border-radius:3px;").arg(c.name()));
         h->addWidget(cuadro);
-        h->addWidget(ui::etiqueta(txt, "sub", w));
+        auto* leyenda = ui::etiqueta(txt, "sub", w);
+        leyenda->setWordWrap(false);  // una sola línea: con salto de línea, la leyenda se partía o se cortaba
+        h->addWidget(leyenda);
         v->addLayout(h);
         tot->addWidget(w);
     };
@@ -218,7 +226,8 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
         h->setContentsMargins(10, 8, 10, 8);
         h->setSpacing(16);
         auto* nom = ui::etiqueta(conv::nombreMes(m.mes), "nombreMes", fila);
-        nom->setFixedWidth(110);
+        nom->setWordWrap(false);
+        nom->setMinimumWidth(110);  // crece si el nombre del mes lo pide, nunca lo corta
         h->addWidget(nom);
         h->addWidget(new ui::BarraSegmentada({{m.alCorriente, kAcento}, {m.porRevisar, kAviso}, {m.atrasados, kError}}, fila), 1);
         auto* der = new QHBoxLayout;
@@ -232,14 +241,18 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
             for (const auto& n : m.nombresAtrasados) todos << conv::nombreCorto(conv::q(n));
             fila->setToolTip("Atrasados: " + todos.join(", "));
             der->addWidget(new ui::GrupoIniciales(ini, m.atrasados - static_cast<int>(ini.size()), fila));
-            der->addWidget(ui::etiqueta(conv::plural(m.atrasados, "atrasado", "atrasados"), "min", fila));
+            auto* cuenta = ui::etiqueta(conv::plural(m.atrasados, "atrasado", "atrasados"), "min", fila);
+            cuenta->setWordWrap(false);
+            der->addWidget(cuenta);
         } else {
             const bool hay = m.alCorriente + m.porRevisar > 0;
-            der->addWidget(ui::etiqueta(m.futuro ? "Todavía no empieza" : hay ? "Todos al día" : "Sin entregas", "min", fila));
+            auto* estadoMes = ui::etiqueta(m.futuro ? "Todavía no empieza" : hay ? "Todos al día" : "Sin entregas", "min", fila);
+            estadoMes->setWordWrap(false);
+            der->addWidget(estadoMes);
         }
         auto* dw = new QWidget(fila);
         dw->setLayout(der);
-        dw->setFixedWidth(200);
+        dw->setMinimumWidth(200);  // ancho mínimo, no fijo: si el texto pide más, la columna crece
         h->addWidget(dw);
         t->cuerpo()->addWidget(fila);
     }
@@ -293,14 +306,15 @@ QWidget* PantallaInicio::cola(const std::vector<sr::ResumenResidencia>& filas, i
 
 QWidget* PantallaInicio::fechas(const std::vector<sr::FechaActividad>& proximas) {
     auto* t = new ui::Tarjeta("Próximas fechas", "Lo que viene en el calendario del periodo.");
-    t->setFixedWidth(370);
+    t->setMinimumWidth(330);
     t->cuerpo()->setSpacing(10);
     if (proximas.empty()) t->cuerpo()->addWidget(ui::etiqueta("No hay fechas próximas en este periodo.", "sub", t));
     bool primera = true;
     for (const auto& f : proximas) {
         auto* w = new QFrame(t);
         w->setProperty("rol", primera ? "fechaPronto" : "fechaItem");
-        w->setMinimumHeight(84);
+        // Sin alto fijo: el alto sale del texto (el título puede ocupar dos o tres líneas).
+        w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
         w->setAttribute(Qt::WA_StyledBackground);
         auto* h = new QHBoxLayout(w);
         h->setContentsMargins(12, 12, 12, 12);

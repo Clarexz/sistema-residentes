@@ -71,6 +71,7 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
             cargarLista();
         });
     }
+    tabs->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);  // las pestañas no se aprietan: ceden los selectores
     filtros->addWidget(tabs);
 
     carrera_ = new QComboBox(this);
@@ -78,10 +79,14 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
     carrera_->addItem("Carrera: todas", "");
     carrera_->addItem("Ing. Industrial", "Ingeniería Industrial");
     carrera_->addItem("Ing. en TIC", "Ingeniería en Tecnologías de la Información y Comunicaciones");
+    carrera_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    carrera_->setMinimumContentsLength(8);
     filtros->addWidget(carrera_);
     asesor_ = new QComboBox(this);
     asesor_->setProperty("rol", "selector");
     asesor_->addItem("Asesor: todos", QVariant::fromValue<qlonglong>(0));
+    asesor_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    asesor_->setMinimumContentsLength(8);
     filtros->addWidget(asesor_);
     asesor_->setVisible(!ctx_->esAsesor());
     connect(carrera_, &QComboBox::currentIndexChanged, this, [this] { seleccion_ = 0; cargarLista(); });
@@ -132,7 +137,11 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
                     c->style()->polish(c);
                 }
             }
-        if (it) mostrar(it->data(Qt::UserRole).toLongLong());
+        if (it) {
+            const int64_t id = it->data(Qt::UserRole).toLongLong();
+            if (id != seleccion_) documentoSel_ = 0;  // otro residente: vuelve el documento del siguiente paso
+            mostrar(id);
+        }
     });
     lv->addWidget(lista_, 1);
     md->addWidget(panelLista);
@@ -155,6 +164,7 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
 void PantallaSeguimiento::abrir(const DestinoSeguimiento& d) {
     estado_ = d.estado;
     soloAtrasados_ = d.soloAtrasados;
+    if (d.residenciaId != seleccion_) documentoSel_ = 0;
     seleccion_ = d.residenciaId;
     primeraVez_ = false;
     recargar();
@@ -580,7 +590,8 @@ QWidget* PantallaSeguimiento::armarDocumentos() {
             default: turno = "Falta entregarlo"; break;
         }
         auto* tl = ui::etiqueta(turno, rolTurno, fila);
-        tl->setFixedWidth(160);
+        tl->setMinimumWidth(130);  // se parte en dos renglones si hace falta, en vez de fijar un ancho
+        tl->setMaximumWidth(160);
         tl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         h->addWidget(tl);
         t->cuerpo()->addWidget(fila);
