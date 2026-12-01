@@ -26,30 +26,31 @@ Después de instalar, abre el sistema desde el menú Inicio de Windows (busca **
 
 ## 3. Iniciar y cerrar sesión
 
-> Nota: la pantalla de inicio de sesión se está agregando en otra solicitud de cambios (`front/pantalla-login`). Lo que sigue es el comportamiento esperado.
+![Pantalla de inicio de sesión con los campos Usuario y Contraseña y el botón Entrar](img/login.png)
 
-![Pantalla de inicio de sesión](img/login.png)
+1. En **Inicia sesión**, escribe tu **Usuario** y tu **Contraseña** (el texto de apoyo dice "Entra con tu usuario y contraseña del sistema.").
+2. Pulsa **Entrar**. El botón se activa cuando llenas los dos campos.
+3. Si la contraseña es incorrecta, aparece un mensaje en rojo. Se conserva tu usuario y se borra la contraseña para que la escribas de nuevo.
+4. Si te equivocas 5 veces seguidas, la cuenta se bloquea. Pídele al administrador que use **Restablecer contraseña** en Usuarios: eso también la desbloquea.
+5. Si el sistema usa datos de ejemplo, arriba verás el aviso ámbar "Modo de demostración: los cambios no se guardan." y abajo la lista "Usuarios de prueba".
 
-(captura pendiente)
+**Cerrar sesión:** en la tarjeta de perfil del menú lateral (tu nombre y rol) está el botón con ícono de salida. Te regresa a la pantalla de inicio de sesión.
 
-1. Escribe tu **usuario** y tu **contraseña**.
-2. Pulsa el botón para entrar.
-3. Si te equivocas 5 veces seguidas, la cuenta se bloquea. Pídele al administrador que use **Restablecer contraseña** en Usuarios: eso también la desbloquea.
-4. Si el sistema está usando datos de ejemplo, verás un aviso de **modo de demostración**. Lo que captures ahí se pierde al cerrar.
-
-**Cerrar sesión:** en la parte superior del menú lateral, junto a tu nombre y rol, está el ícono de salida (al pasar el cursor dice "Cerrar sesión").
-
-**Cambiar contraseña:** por ahora el sistema no tiene una opción para que cambies tu propia contraseña. El administrador te asigna una nueva en Usuarios, con **Restablecer contraseña**.
+**Cambiar contraseña:** en la misma tarjeta de perfil, junto a cerrar sesión, está el botón de llave (**Cambiar contraseña**). Te pide tu contraseña actual, la nueva y su confirmación. Si olvidaste la tuya, el administrador puede asignarte otra con **Restablecer contraseña**.
 
 ## 4. Recorrido por la ventana
 
 ![Ventana principal con el menú lateral a la izquierda](img/inicio-coordinacion.png)
 
-- **Menú lateral (izquierda).** Arriba van tu nombre y rol. Después, los módulos en tres grupos: **Trabajo diario** (Inicio, Seguimiento y Fechas), **Catálogos** (Estudiantes, Banco de proyectos, Asesores y Reportes) y **Administración** (Usuarios, solo para el administrador). Junto a Seguimiento aparece un número: son los residentes que esperan algo de ti.
+- **Menú lateral (izquierda).** Arriba va la tarjeta de perfil con tu nombre y rol, y los botones para cambiar contraseña y cerrar sesión. Después, los módulos en tres grupos: **Trabajo diario** (Inicio, Seguimiento y Fechas), **Catálogos** (Estudiantes, Banco de proyectos, Asesores y Reportes) y **Administración** (Usuarios, solo para el administrador). Junto a Seguimiento aparece un número: son los residentes que esperan algo de ti.
 - **Búsqueda global.** En el encabezado de cada pantalla hay un cuadro de búsqueda. Pulsa `Ctrl+K` desde cualquier lugar para escribir en él. Busca alumnos, proyectos y documentos y te lleva al resultado.
 - **Formatos oficiales.** Abajo del menú está la tarjeta **¿Necesitas un formato?**. El botón **Abrir formatos en OpenKM** muestra una lista (F24, F37 y demás) y abre el formato que elijas en tu navegador.
 
 ## 5. Las pantallas
+
+Los formularios de alta y de edición (estudiantes, proyectos, asesores, fechas y usuarios) se abren en un panel que entra por la derecha. Se cierra con **Cancelar**, con la X, con la tecla Esc o haciendo clic fuera del panel.
+
+Nota: algunas capturas se tomaron antes de agregar el botón de llave en la tarjeta de perfil, por eso no se ve.
 
 ### Inicio
 
@@ -94,7 +95,7 @@ La asesora ve solo a sus residentes y, en vez de aprobar, su siguiente paso es *
 
 Lista de los alumnos registrados. Filtra por carrera, o escribe en **Filtrar esta lista**. Cada fila muestra matrícula, carrera, correo, teléfono y una etiqueta **Con residencia** o **Sin residencia**.
 
-- **Registrar estudiante** abre un formulario (matrícula, nombre completo, carrera, correo y teléfono).
+- **Registrar estudiante** abre un panel que entra por la derecha (matrícula, nombre completo, carrera, correo y teléfono).
 - **Editar** corrige sus datos. La matrícula no se puede cambiar.
 - **Ver expediente** te lleva a su seguimiento.
 
@@ -132,7 +133,7 @@ Solo Coordinación y Administrador. Elige una de las cuatro tarjetas: **Avance d
 
 Solo el administrador. Lista quién puede entrar, con su rol y si está activo.
 
-- **Crear usuario:** nombre de usuario, nombre completo, rol y contraseña inicial. Pídele a la persona que cambie esa contraseña al entrar (ver el apartado 3).
+- **Crear usuario:** nombre de usuario, nombre completo, rol y contraseña inicial. Pídele a la persona que la cambie al entrar, con el botón **Cambiar contraseña** (apartado 3).
 - **Editar:** cambia nombre y rol.
 - **Restablecer contraseña:** asigna una nueva y desbloquea la cuenta.
 - **Desactivar:** la persona ya no puede entrar. Se ve en la pestaña **Desactivados**.
