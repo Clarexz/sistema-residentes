@@ -34,7 +34,7 @@ Buscador::Buscador(Contexto* ctx, const QString& placeholder, QWidget* padre)
     auto* atajo = new QShortcut(QKeySequence("Ctrl+K"), this);
     atajo->setContext(Qt::WindowShortcut);
     connect(atajo, &QShortcut::activated, this, [this] {
-        if (isVisible()) {
+        if (isVisible() && !window()->property("panelAbierto").toBool()) {
             setFocus();
             selectAll();
         }
