@@ -44,7 +44,8 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
   simulado; falla si alguna comprobación falla); si existe `installer/setup.iss`, también el `setup.exe`
   (artefacto `instalador`).
 - Release: subir la versión en `CMakeLists.txt` y `installer/setup.iss`, actualizar `installer/NOTAS-RELEASE.md`
-  y empujar una etiqueta `vX.Y.Z` en `main`; la CI arma el instalador con esa versión y publica el release.
+  y crear la etiqueta `vX.Y.Z` en `main` (en GitHub: Releases → Draft a new release, o con `git push`); la CI
+  arma el instalador con esa versión y lo adjunta al release (o lo crea si no existe). Tarda unos 15 minutos.
 - La primera corrida en Windows compila vcpkg (más de una hora); luego sale de la caché.
 
 ## Verificación en Windows (la corre Said)
