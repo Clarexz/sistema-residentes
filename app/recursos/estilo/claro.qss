@@ -43,6 +43,16 @@ QFrame[rol="sidebar"] QLabel[rol="okmTexto"] { color: #C9D3E6; font-size: 12.5px
 QPushButton[rol="okmBoton"] { background: #FFFFFF; color: #1B2A4A; border: none; border-radius: 10px; padding: 9px; font-weight: 600; font-size: 13px; }
 QPushButton[rol="okmBoton"]:hover { background: #F5F7FB; }
 
+/* ======================= Login (RF-01) ======================= */
+QFrame[rol="loginPanel"] { background: #1B2A4A; }
+QFrame[rol="loginPanel"] QLabel { color: #FFFFFF; }
+QFrame[rol="loginPanel"] QLabel[rol="logo"] { color: #1B2A4A; font-size: 17px; border-radius: 12px; }
+QLabel[rol="loginMarca"] { font-size: 20px; font-weight: 600; }
+QFrame[rol="loginPanel"] QLabel[rol="loginMarcaSub"] { color: #C9D3E6; font-size: 13.5px; }
+QFrame[rol="loginPanel"] QLabel[rol="loginFrase"] { font-size: 26px; font-weight: 600; }
+QFrame[rol="loginForm"] { background: #FFFFFF; }
+QLabel[rol="avisoModo"] { background: #F0A531; color: #3A2500; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+
 QMenu { background: #FFFFFF; border: 1px solid #D3DBE7; border-radius: 12px; padding: 6px; }
 QMenu::item { padding: 8px 14px 8px 10px; border-radius: 8px; color: #1B2A4A; }
 QMenu::item:selected { background: #F5F7FB; }
@@ -246,13 +256,3 @@ QHeaderView::section {
     background: #FFFFFF; color: #5A6782; border: none; border-bottom: 1px solid #D3DBE7;
     padding: 8px 10px; font-size: 12.5px; font-weight: 600;
 }
-
-/* ======================= Login (RF-01) ======================= */
-QFrame[rol="loginPanel"] { background: #1B2A4A; }
-QFrame[rol="loginPanel"] QLabel { color: #FFFFFF; }
-QFrame[rol="loginPanel"] QLabel[rol="logo"] { color: #1B2A4A; font-size: 17px; border-radius: 12px; }
-QLabel[rol="loginMarca"] { font-size: 20px; font-weight: 600; }
-QFrame[rol="loginPanel"] QLabel[rol="loginMarcaSub"] { color: #C9D3E6; font-size: 13.5px; }
-QFrame[rol="loginPanel"] QLabel[rol="loginFrase"] { font-size: 26px; font-weight: 600; }
-QFrame[rol="loginForm"] { background: #FFFFFF; }
-QLabel[rol="avisoModo"] { background: #F0A531; color: #3A2500; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
