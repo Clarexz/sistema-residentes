@@ -8,3 +8,4 @@ del Instituto Tecnológico de Reynosa (Ingeniería Industrial y TIC).
 - Base de datos: MySQL 8.4
 
 El plan de trabajo está en [`docs/plan-de-trabajo.md`](docs/plan-de-trabajo.md).
+Si usas el sistema, empieza por el [manual de usuario](docs/manual-usuario.md).
