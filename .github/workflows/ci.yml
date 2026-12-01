@@ -5,6 +5,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -51,6 +52,8 @@ jobs:
   windows:
     name: Windows · MSVC, vcpkg static-md e instalador
     runs-on: windows-2022
+    permissions:
+      contents: write   # solo para publicar el release en una etiqueta
     env:
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-cache,readwrite
     steps:
@@ -154,7 +157,9 @@ jobs:
           Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile installer\terceros\vc_redist.x64.exe
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
-          & $iscc installer\setup.iss
+          # En una etiqueta vX.Y.Z el instalador lleva esa versión.
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { $null }
+          if ($version) { & $iscc "/DAppVersion=$version" installer\setup.iss } else { & $iscc installer\setup.iss }
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
 
       - name: Subir instalador
@@ -164,3 +169,14 @@ jobs:
           name: instalador
           path: build/windows-release/instalador/*.exe
           if-no-files-found: error
+
+      # Al empujar una etiqueta vX.Y.Z se publica el release con el instalador ya probado por la CI.
+      - name: Publicar release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem build\windows-release\instalador\*.exe | Select-Object -First 1
+          gh release create $env:GITHUB_REF_NAME $exe.FullName --repo $env:GITHUB_REPOSITORY `
+            --title "Sistema Residentes $env:GITHUB_REF_NAME" --notes-file installer\NOTAS-RELEASE.md
