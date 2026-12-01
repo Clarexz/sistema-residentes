@@ -9,7 +9,9 @@
 ;
 ; Compilar: iscc installer\setup.iss  (después de cmake --build --preset windows-release)
 
-#define AppVersion "0.1.0"
+#ifndef AppVersion
+#define AppVersion "1.0.0"
+#endif
 #define MySqlVersion "8.4"
 #define Build "..\build\windows-release"
 
