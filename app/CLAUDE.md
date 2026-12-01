@@ -25,7 +25,14 @@
   `%ProgramData%\SistemaResidentes`; si no hay ninguno, usa el backend simulado (el login avisa "Modo de demostración").
 - Abre la pantalla de login (`pantallas/login`). "Cerrar sesión" vuelve al login. Para saltarla en pruebas:
   `--usuario` y `--contrasena`. Ej.: `SistemaResidentes.exe --usuario lgarza --contrasena asesor2026`.
-- `--captura <carpeta>` guarda `login.png` y una imagen de cada pantalla y sale (para revisar el diseño).
+- `--captura <carpeta>` guarda `login.png` y una imagen de cada pantalla y sale (para revisar el diseño). Con
+  `--alto N` y `--ancho N` (mínimos 780 y 1180) la ventana se pinta de ese tamaño aunque la pantalla sea más chica;
+  sirve para ver Inicio completo y para revisar el ancho mínimo. También guarda el expediente de Seguimiento
+  desplazado hasta Documentos e Historial.
+- `--prueba` corre la prueba de flujos de punta a punta (`nucleo/PruebaFlujos`): maneja los widgets reales con
+  el backend simulado (login, bloqueo, cambio de contraseña, Seguimiento, formularios del panel lateral,
+  navegación por rol y Ctrl+K) y escribe una línea `OK ...` o `FALLA ...` por comprobación; sale con 0 solo si
+  todas pasan. La CI la corre justo después de `--captura`. Si agregas un flujo nuevo, agrégale su comprobación.
 
 ## Pantalla nueva
 1. Clase en `pantallas/<modulo>/` que hereda de `PantallaBase` (o `PantallaCatalogo` si es una

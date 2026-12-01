@@ -161,7 +161,7 @@ QLineEdit:disabled, QComboBox:disabled { background: #F5F7FB; color: #5A6782; }
 QDialog { background: #FFFFFF; }
 
 QComboBox[rol="selector"] {
-    background: #FFFFFF; border: 1px solid #D3DBE7; border-radius: 12px; padding: 9px 12px; font-weight: 600; min-width: 150px;
+    background: #FFFFFF; border: 1px solid #D3DBE7; border-radius: 12px; padding: 9px 12px; font-weight: 600; min-width: 112px;
 }
 QComboBox::drop-down { border: none; width: 26px; }
 QComboBox::down-arrow { image: url(:/iconos/chevron-down.svg); width: 14px; height: 14px; }
@@ -174,7 +174,7 @@ QComboBox QAbstractItemView {
 QFrame[rol="pestanas"], QFrame[rol="pildoras"] { background: #FFFFFF; border: 1px solid #D3DBE7; border-radius: 14px; }
 QFrame[rol="pildoras"] { background: #F5F7FB; border-radius: 12px; }
 QPushButton[rol="pestana"], QPushButton[rol="pildora"] {
-    background: transparent; color: #5A6782; font-weight: 500; padding: 8px 14px; border-radius: 10px;
+    background: transparent; color: #5A6782; font-weight: 500; padding: 8px 9px; border-radius: 10px;
 }
 QPushButton[rol="pildora"] { padding: 6px 12px; border-radius: 9px; }
 QPushButton[rol="pestana"]:hover, QPushButton[rol="pildora"]:hover { background: #F5F7FB; color: #1B2A4A; }

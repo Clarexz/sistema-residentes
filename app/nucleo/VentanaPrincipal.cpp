@@ -11,6 +11,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTimer>
@@ -35,7 +37,9 @@ using namespace estilo;
 VentanaPrincipal::VentanaPrincipal(Contexto ctx, QWidget* parent)
     : QMainWindow(parent), ctx_(std::move(ctx)) {
     setWindowTitle("Residencias ITR");
-    setMinimumSize(1180, 720);
+    // 780 de alto: con menos, el menú lateral se aplastaba (el texto del perfil y la tarjeta de formatos
+    // salían cortados) porque Qt no cuenta las líneas de más de los textos con salto de línea al calcular el mínimo.
+    setMinimumSize(1180, 780);
     resize(1440, 900);
 
     auto* central = new QWidget(this);
@@ -302,6 +306,14 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
     abrirSeguimiento({sr::EstadoSeguimiento::PorRevisar, 0, false});
     QCoreApplication::processEvents();
     grab().save(QDir(carpeta).filePath("1-Seguimiento-por-revisar.png"));
+    // El expediente desplazado hasta el final (Documentos e Historial), que en ventanas bajas queda fuera de vista.
+    for (auto* sa : seguimiento_->findChildren<QScrollArea*>()) {
+        if (sa->property("rol").toString() != "scroll") continue;
+        sa->verticalScrollBar()->setValue(sa->verticalScrollBar()->maximum());
+        QCoreApplication::processEvents();
+        grab().save(QDir(carpeta).filePath("1-Seguimiento-documentos-e-historial.png"));
+        sa->verticalScrollBar()->setValue(0);
+    }
     // Panel lateral del formulario "Registrar estudiante": se abre con el botón real y un temporizador
     // lo fotografía y lo cierra, así el modo captura nunca se queda esperando.
     if (botones_.contains(Pantalla::Estudiantes)) {

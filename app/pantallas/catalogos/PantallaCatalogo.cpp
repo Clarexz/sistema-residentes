@@ -68,6 +68,17 @@ void PantallaCatalogo::recargar() {
     ui::limpiar(lista_);
     llenar();
     lista_->addStretch(1);
+    int ancho = 0;
+    QList<QWidget*> columnas;
+    for (auto* c : lista_->parentWidget()->findChildren<QWidget*>())
+        if (c->property("colAcciones").toBool()) {
+            columnas << c;
+            ancho = qMax(ancho, c->minimumWidth());
+        }
+    for (auto* c : columnas) {
+        if (ancho > 0) c->setFixedWidth(ancho);
+        else c->hide();
+    }
 }
 
 void PantallaCatalogo::agregarPildoras(const QList<std::pair<QString, QString>>& opciones) {
@@ -143,10 +154,20 @@ QWidget* PantallaCatalogo::fila(QWidget* lado, const QString& titulo, const QStr
         el->addStretch(1);
         h->addWidget(ew);
     }
+    // Las acciones van en una columna de ancho común a toda la lista (la iguala recargar()), para que los
+    // datos de cada fila queden alineados aunque unas filas tengan más botones que otras.
+    auto* aw = new QWidget(w);
+    aw->setProperty("colAcciones", true);
+    auto* al = new QHBoxLayout(aw);
+    al->setContentsMargins(0, 0, 0, 0);
+    al->setSpacing(8);
+    al->addStretch(1);
     for (auto* a : acciones) {
-        a->setParent(w);
-        h->addWidget(a);
+        a->setParent(aw);
+        al->addWidget(a);
     }
+    aw->setMinimumWidth(aw->sizeHint().width());
+    h->addWidget(aw);
     return w;
 }
 
