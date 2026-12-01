@@ -50,7 +50,9 @@ Después de instalar, abre el sistema desde el menú Inicio de Windows (busca **
 
 Los formularios de alta y de edición (estudiantes, proyectos, asesores, fechas y usuarios) se abren en un panel que entra por la derecha. Se cierra con **Cancelar**, con la X, con la tecla Esc o haciendo clic fuera del panel.
 
-Nota: algunas capturas se tomaron antes de agregar el botón de llave en la tarjeta de perfil, por eso no se ve.
+![Panel lateral abierto para registrar un estudiante, con el resto de la pantalla atenuada](img/formulario.png)
+
+Cada campo tiene su nombre arriba y, si es opcional, lo dice. Los obligatorios se validan al guardar. Con Enter envías el formulario. Los botones de abajo son **Cancelar** y el de guardar (**Registrar**, **Agregar**, **Asignar** o **Guardar cambios**, según el caso).
 
 ### Inicio
 
