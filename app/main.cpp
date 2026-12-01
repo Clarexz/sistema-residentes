@@ -1,11 +1,13 @@
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QTimer>
 
 #include "nucleo/Estilo.h"
 #include "nucleo/VentanaPrincipal.h"
+#include "pantallas/login/PantallaLogin.h"
 #include "sr/api.h"
 
 int main(int argc, char* argv[]) {
@@ -13,57 +15,103 @@ int main(int argc, char* argv[]) {
     QApplication::setApplicationName("Sistema Residentes");
     QApplication::setOrganizationName("ITR");
     estilo::aplicar(app);
+    app.setQuitOnLastWindowClosed(false);
 
     QCommandLineParser args;
     args.addHelpOption();
-    // Mientras no existe la pantalla de login (front/pantalla-login), la sesión se abre con
-    // un usuario del backend simulado. Ver los usuarios de prueba en CLAUDE.md.
-    args.addOption({"usuario", "Usuario con el que se abre la sesión (provisional).", "usuario", "coordinacion"});
-    args.addOption({"contrasena", "Contraseña de ese usuario (provisional).", "contrasena", "coord2026"});
-    args.addOption({"config", "Ruta de config.ini.", "ruta", "config.ini"});
+    args.addOption({"usuario", "Abre la sesión sin pasar por el login (para pruebas).", "usuario"});
+    args.addOption({"contrasena", "Contraseña de ese usuario.", "contrasena"});
+    args.addOption({"config", "Ruta de config.ini.", "ruta"});
     args.addOption({"captura", "Guarda una imagen de cada pantalla en esta carpeta y sale.", "carpeta"});
     args.process(app);
 
+    // config.ini: --config, si no el del directorio actual y si no el de ProgramData.
+    QString rutaConfig;
+    if (args.isSet("config")) {
+        rutaConfig = args.value("config");
+    } else if (QFileInfo::exists("config.ini")) {
+        rutaConfig = "config.ini";
+    } else {
+        const QString pd = qEnvironmentVariable("ProgramData", "C:/ProgramData");
+        const QString candidata = QDir(pd).filePath("SistemaResidentes/config.ini");
+        if (QFileInfo::exists(candidata)) rutaConfig = candidata;
+    }
+
     sr::Config config;
-    if (QFileInfo::exists(args.value("config"))) {
-        auto rc = sr::cargarConfig(args.value("config").toStdString());
+    if (!rutaConfig.isEmpty() && QFileInfo::exists(rutaConfig)) {
+        auto rc = sr::cargarConfig(rutaConfig.toStdString());
         if (!rc.ok) {
             QMessageBox::critical(nullptr, "Sistema Residentes", QString::fromStdString(rc.mensaje));
             return 1;
         }
         config = rc.valor;
     }
+    const bool demostracion = config.modo == sr::Config::Modo::Mock;
     auto backend = sr::crearBackend(config);
     if (!backend.ok) {
         QMessageBox::critical(nullptr, "Sistema Residentes", QString::fromStdString(backend.mensaje));
         return 1;
     }
 
-    auto sesion = backend.valor->auth->iniciarSesion(args.value("usuario").toStdString(),
-                                                     args.value("contrasena").toStdString());
-    if (!sesion.ok) {
-        QMessageBox::critical(nullptr, "Iniciar sesión", QString::fromStdString(sesion.mensaje));
-        return 1;
+    const bool captura = args.isSet("captura");
+    const bool automatico = args.isSet("usuario") || captura;
+
+    if (captura) {
+        QDir().mkpath(args.value("captura"));
+        PantallaLogin login(backend.valor->auth.get(), demostracion);
+        login.resize(1440, 900);
+        login.show();
+        QCoreApplication::processEvents();
+        login.grab().save(QDir(args.value("captura")).filePath("login.png"));
+        login.hide();
     }
 
-    Contexto ctx;
-    ctx.backend = backend.valor;
-    ctx.sesion = sesion.valor;
-    if (auto p = ctx.backend->panel->periodos(ctx.sesion); p.ok && !p.valor.vigente.empty())
-        ctx.periodo = QString::fromStdString(p.valor.vigente);
-    VentanaPrincipal ventana(std::move(ctx));
-    QObject::connect(&ventana, &VentanaPrincipal::cerrarSesion, &app, &QApplication::quit);
+    // La app se queda en este ciclo: login, ventana principal y, al cerrar sesión, login otra vez.
+    bool primera = true;
+    for (;;) {
+        sr::Sesion sesion;
+        if (automatico && primera) {
+            const std::string u = args.isSet("usuario") ? args.value("usuario").toStdString() : "coordinacion";
+            const std::string c = args.isSet("contrasena") ? args.value("contrasena").toStdString() : "coord2026";
+            auto r = backend.valor->auth->iniciarSesion(u, c);
+            if (!r.ok) {
+                QMessageBox::critical(nullptr, "Iniciar sesión", QString::fromStdString(r.mensaje));
+                return 1;
+            }
+            sesion = r.valor;
+        } else {
+            PantallaLogin login(backend.valor->auth.get(), demostracion);
+            if (login.exec() != QDialog::Accepted) return 0;
+            sesion = login.sesion();
+        }
+        primera = false;
 
-    if (args.isSet("captura")) {
-        ventana.resize(1440, 900);
-        ventana.show();
-        QTimer::singleShot(300, &ventana, [&] {
-            ventana.capturarTodo(args.value("captura"));
-            app.quit();
+        Contexto ctx;
+        ctx.backend = backend.valor;
+        ctx.sesion = sesion;
+        if (auto p = ctx.backend->panel->periodos(ctx.sesion); p.ok && !p.valor.vigente.empty())
+            ctx.periodo = QString::fromStdString(p.valor.vigente);
+        VentanaPrincipal ventana(std::move(ctx));
+        bool cerro = false;
+        QObject::connect(&ventana, &VentanaPrincipal::cerrarSesion, &ventana, [&] {
+            cerro = true;
+            ventana.close();
         });
-        return app.exec();
-    }
 
-    ventana.show();
-    return app.exec();
+        if (captura) {
+            ventana.resize(1440, 900);
+            ventana.show();
+            QTimer::singleShot(300, &ventana, [&] {
+                ventana.capturarTodo(args.value("captura"));
+                app.quit();
+            });
+            return app.exec();
+        }
+
+        ventana.show();
+        auto cierre = QObject::connect(&app, &QGuiApplication::lastWindowClosed, &app, &QApplication::quit);
+        app.exec();
+        QObject::disconnect(cierre);
+        if (!cerro) return 0;
+    }
 }

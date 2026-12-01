@@ -24,6 +24,7 @@
 #include "pantallas/inicio/PantallaInicio.h"
 #include "pantallas/reportes/PantallaReportes.h"
 #include "pantallas/seguimiento/PantallaSeguimiento.h"
+#include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
 using namespace estilo;
@@ -137,6 +138,15 @@ QWidget* VentanaPrincipal::armarSidebar() {
     pv->addWidget(pn);
     pv->addWidget(ui::etiqueta(conv::textoRol(ctx_.sesion.rol), "perfilRol", perfil));
     ph->addLayout(pv, 1);
+    auto* clave = new QPushButton(perfil);
+    clave->setProperty("rol", "icoSide");
+    clave->setIcon(iconos::icono("key-round", kMarinoTxt, 17));
+    clave->setToolTip("Cambiar contraseña");
+    clave->setAccessibleName("Cambiar contraseña");
+    clave->setCursor(Qt::PointingHandCursor);
+    clave->setFixedSize(30, 30);
+    connect(clave, &QPushButton::clicked, this, &VentanaPrincipal::cambiarContrasena);
+    ph->addWidget(clave, 0, Qt::AlignVCenter);
     auto* salir = new QPushButton(perfil);
     salir->setProperty("rol", "icoSide");
     salir->setIcon(iconos::icono("log-out", kMarinoTxt, 17));
@@ -224,6 +234,26 @@ QWidget* VentanaPrincipal::armarSidebar() {
     ov->addWidget(bf);
     lay->addWidget(okm);
     return side;
+}
+
+void VentanaPrincipal::cambiarContrasena() {
+    Formulario f("Cambiar contraseña", "Usa la contraseña nueva la próxima vez que entres.",
+                 {{"actual", "Contraseña actual", Campo::Tipo::Contrasena, {}, true},
+                  {"nueva", "Contraseña nueva", Campo::Tipo::Contrasena, {}, true},
+                  {"confirmar", "Confirmar contraseña nueva", Campo::Tipo::Contrasena, {}, true}},
+                 "Cambiar contraseña",
+                 [this](const Formulario::Valores& v) -> QString {
+                     if (v["nueva"] != v["confirmar"]) return "La contraseña nueva y su confirmación no coinciden.";
+                     auto r = ctx_.backend->auth->cambiarContrasena(ctx_.sesion, v["actual"].toStdString(),
+                                                                    v["nueva"].toStdString());
+                     return r.ok ? QString() : conv::q(r.mensaje);
+                 },
+                 this);
+    if (f.exec() == QDialog::Accepted) {
+        statusBar()->show();
+        statusBar()->showMessage("Contraseña cambiada.", 4000);
+        QTimer::singleShot(4000, statusBar(), &QWidget::hide);
+    }
 }
 
 void VentanaPrincipal::abrirFormatos(QPushButton* origen) {

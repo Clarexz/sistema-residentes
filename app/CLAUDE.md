@@ -21,10 +21,11 @@
 ## Correr la app
 - Compilar: `cmake --build --preset windows-debug --target SistemaResidentes` (necesita
   `CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64`; `windeployqt` copia las DLL al compilar).
-- Lee `config.ini` del directorio actual si existe; si no, usa el backend simulado.
-- Mientras no exista la pantalla de login, la sesión se abre con `--usuario` y `--contrasena`
-  (por omisión `coordinacion`). Ej.: `SistemaResidentes.exe --usuario lgarza --contrasena asesor2026`.
-- `--captura <carpeta>` guarda una imagen de cada pantalla y sale (para revisar el diseño).
+- Busca `config.ini` en `--config`, luego en el directorio actual y luego en
+  `%ProgramData%\SistemaResidentes`; si no hay ninguno, usa el backend simulado (el login avisa "Modo de demostración").
+- Abre la pantalla de login (`pantallas/login`). "Cerrar sesión" vuelve al login. Para saltarla en pruebas:
+  `--usuario` y `--contrasena`. Ej.: `SistemaResidentes.exe --usuario lgarza --contrasena asesor2026`.
+- `--captura <carpeta>` guarda `login.png` y una imagen de cada pantalla y sale (para revisar el diseño).
 
 ## Pantalla nueva
 1. Clase en `pantallas/<modulo>/` que hereda de `PantallaBase` (o `PantallaCatalogo` si es una

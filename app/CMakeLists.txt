@@ -20,6 +20,8 @@ qt_add_executable(SistemaResidentes WIN32
     widgets/Formulario.cpp
     pantallas/PantallaBase.h
     pantallas/PantallaBase.cpp
+    pantallas/login/PantallaLogin.h
+    pantallas/login/PantallaLogin.cpp
     pantallas/inicio/PantallaInicio.h
     pantallas/inicio/PantallaInicio.cpp
     pantallas/seguimiento/SiguientePaso.h

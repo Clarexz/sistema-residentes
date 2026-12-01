@@ -30,6 +30,7 @@ private:
     void agregar(Pantalla p, PantallaBase* w);
     void actualizarContadores();
     void abrirFormatos(QPushButton* origen);
+    void cambiarContrasena();
 
     Contexto ctx_;
     QStackedWidget* pila_;
