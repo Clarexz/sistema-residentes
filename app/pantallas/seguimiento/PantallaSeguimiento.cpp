@@ -23,6 +23,7 @@
 #include "nucleo/Iconos.h"
 #include "pantallas/seguimiento/SiguientePaso.h"
 #include "widgets/Buscador.h"
+#include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
 using namespace estilo;
@@ -674,46 +675,18 @@ void PantallaSeguimiento::cambiarEstado(int64_t entregaId, EstadoDoc nuevo) {
 }
 
 void PantallaSeguimiento::pedirCorrecciones(int64_t entregaId) {
-    QDialog d(this);
-    d.setWindowTitle("Pedir correcciones");
-    d.setProperty("rol", "dialogo");
-    d.setMinimumWidth(460);
-    auto* v = new QVBoxLayout(&d);
-    v->setContentsMargins(22, 22, 22, 22);
-    v->setSpacing(10);
-    v->addWidget(ui::etiqueta("¿Qué debe cambiar?", "tituloSeccion", &d));
-    v->addWidget(ui::etiqueta("Se lo mostraremos tal cual en el historial del documento. Sé específico.", "sub", &d));
-    auto* texto = new QPlainTextEdit(&d);
-    texto->setPlaceholderText("Ej.: Falta el cronograma actualizado y la firma del asesor externo.");
-    texto->setMinimumHeight(110);
-    v->addWidget(texto);
-    auto* error = ui::etiqueta("", "error", &d);
-    error->hide();
-    v->addWidget(error);
-    auto* bb = new QHBoxLayout;
-    bb->addStretch(1);
-    auto* cancelar = ui::boton("Cancelar", "sec", {}, &d);
-    auto* enviar = ui::boton("Pedir correcciones", "osc", {}, &d);
-    bb->addWidget(cancelar);
-    bb->addWidget(enviar);
-    v->addLayout(bb);
-    connect(cancelar, &QPushButton::clicked, &d, &QDialog::reject);
-    connect(enviar, &QPushButton::clicked, &d, [&] {
-        if (texto->toPlainText().trimmed().isEmpty()) {
-            error->setText("Escribe qué debe cambiar antes de continuar.");
-            error->show();
-            return;
-        }
-        auto r = ctx_->backend->documentos->cambiarEstado(ctx_->sesion, entregaId, EstadoDoc::ConCorrecciones,
-                                                          conv::s(texto->toPlainText()));
-        if (!r.ok) {
-            error->setText(conv::q(r.mensaje));
-            error->show();
-            return;
-        }
-        d.accept();
-    });
-    if (d.exec() == QDialog::Accepted) {
+    Campo c{"obs", "Observaciones", Campo::Tipo::TextoLargo, {}, true,
+            "Ej.: Falta el cronograma actualizado y la firma del asesor externo."};
+    c.errorVacio = "Escribe qué debe cambiar antes de continuar.";
+    Formulario f("¿Qué debe cambiar?", "Se lo mostraremos tal cual en el historial del documento. Sé específico.", {c},
+                 "Pedir correcciones",
+                 [this, entregaId](const Formulario::Valores& v) -> QString {
+                     auto r = ctx_->backend->documentos->cambiarEstado(ctx_->sesion, entregaId, EstadoDoc::ConCorrecciones,
+                                                                       conv::s(v["obs"]));
+                     return r.ok ? QString() : conv::q(r.mensaje);
+                 },
+                 this);
+    if (f.exec() == QDialog::Accepted) {
         emit aviso("Se pidieron correcciones.");
         emit datosCambiaron();
         cargarLista();
@@ -724,29 +697,17 @@ void PantallaSeguimiento::subir(int64_t tipoDocumentoId) {
     int64_t tipo = tipoDocumentoId;
     if (tipo == 0) {
         // Elegir el formato
-        QDialog d(this);
-        d.setWindowTitle("Subir documento");
-        d.setMinimumWidth(420);
-        auto* v = new QVBoxLayout(&d);
-        v->setContentsMargins(22, 22, 22, 22);
-        v->setSpacing(10);
-        v->addWidget(ui::etiqueta("¿Qué formato vas a subir?", "tituloSeccion", &d));
-        auto* combo = new QComboBox(&d);
-        combo->setProperty("rol", "campo");
-        for (const auto& t : exp_.tipos)
-            combo->addItem(conv::q(t.clave) + " · " + conv::q(t.nombre), QVariant::fromValue<qlonglong>(t.id));
-        v->addWidget(combo);
-        auto* bb = new QHBoxLayout;
-        bb->addStretch(1);
-        auto* c = ui::boton("Cancelar", "sec", {}, &d);
-        auto* ok = ui::boton("Elegir archivo", "osc", {}, &d);
-        bb->addWidget(c);
-        bb->addWidget(ok);
-        v->addLayout(bb);
-        connect(c, &QPushButton::clicked, &d, &QDialog::reject);
-        connect(ok, &QPushButton::clicked, &d, &QDialog::accept);
-        if (d.exec() != QDialog::Accepted) return;
-        tipo = combo->currentData().toLongLong();
+        Campo c{"tipo", "Formato", Campo::Tipo::Opciones};
+        for (const auto& t : exp_.tipos) c.opciones.append({conv::q(t.clave) + " · " + conv::q(t.nombre), QString::number(t.id)});
+        QString elegido;
+        Formulario f("¿Qué formato vas a subir?", "Después elegirás el archivo.", {c}, "Elegir archivo",
+                     [&elegido](const Formulario::Valores& v) -> QString {
+                         elegido = v["tipo"];
+                         return {};
+                     },
+                     this);
+        if (f.exec() != QDialog::Accepted) return;
+        tipo = elegido.toLongLong();
     }
     const QString ruta = QFileDialog::getOpenFileName(this, "Elige el archivo que entregó el residente", {},
                                                       "Documentos (*.pdf *.doc *.docx *.xls *.xlsx);;Todos (*.*)");
@@ -772,40 +733,27 @@ void PantallaSeguimiento::abrirArchivo(int64_t entregaId) {
 }
 
 void PantallaSeguimiento::calificar(int numero) {
-    QDialog d(this);
-    d.setWindowTitle("Capturar calificación");
-    d.setMinimumWidth(420);
-    auto* v = new QVBoxLayout(&d);
-    v->setContentsMargins(22, 22, 22, 22);
-    v->setSpacing(10);
-    v->addWidget(ui::etiqueta(QStringLiteral("%1ª evaluación de %2").arg(numero).arg(conv::primerNombre(conv::q(exp_.alumno.nombre))),
-                              "tituloSeccion", &d));
-    v->addWidget(ui::etiqueta("Calificación (0 a 100)", "campoEti", &d));
-    auto* cal = new QDoubleSpinBox(&d);
-    cal->setRange(0, 100);
-    cal->setDecimals(0);
-    cal->setValue(80);
-    v->addWidget(cal);
-    v->addWidget(ui::etiqueta("Observaciones (opcional)", "campoEti", &d));
-    auto* obs = new QPlainTextEdit(&d);
-    obs->setMinimumHeight(80);
-    v->addWidget(obs);
-    auto* bb = new QHBoxLayout;
-    bb->addStretch(1);
-    auto* c = ui::boton("Cancelar", "sec", {}, &d);
-    auto* ok = ui::boton("Guardar calificación", "prim", {}, &d);
-    bb->addWidget(c);
-    bb->addWidget(ok);
-    v->addLayout(bb);
-    connect(c, &QPushButton::clicked, &d, &QDialog::reject);
-    connect(ok, &QPushButton::clicked, &d, &QDialog::accept);
-    if (d.exec() != QDialog::Accepted) return;
+    Campo cal{"cal", "Calificación (0 a 100)", Campo::Tipo::Numero, "80"};
+    cal.minimo = 0;
+    cal.maximo = 100;
+    cal.decimales = 0;
+    Campo obs{"obs", "Observaciones", Campo::Tipo::TextoLargo, {}, false};
+    QString calTxt, obsTxt;
+    Formulario f(QStringLiteral("%1ª evaluación de %2").arg(numero).arg(conv::primerNombre(conv::q(exp_.alumno.nombre))),
+                 "Captura la calificación del residente.", {cal, obs}, "Guardar calificación",
+                 [&](const Formulario::Valores& v) -> QString {
+                     calTxt = v["cal"];
+                     obsTxt = v["obs"];
+                     return {};
+                 },
+                 this);
+    if (f.exec() != QDialog::Accepted) return;
     sr::Evaluacion e;
     e.residenciaId = exp_.res.id;
     e.numero = numero;
     e.asesorId = ctx_->sesion.asesorId;
-    e.calificacion = cal->value();
-    e.observaciones = conv::s(obs->toPlainText());
+    e.calificacion = calTxt.toDouble();
+    e.observaciones = conv::s(obsTxt);
     e.fecha = conv::s(ctx_->hoy.toString(Qt::ISODate));
     auto r = ctx_->backend->evaluaciones->registrar(ctx_->sesion, e);
     if (!r.ok) {
