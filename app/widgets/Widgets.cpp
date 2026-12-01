@@ -23,7 +23,8 @@ QLabel* etiqueta(const QString& texto, const char* rol, QWidget* padre) {
     // de línea hace que Qt calcule mal la altura y se encimen.
     static const QStringList largos{"sub", "subSeccion", "subPantalla", "fraseTarea", "pasoTexto", "pasoTitulo",
                                     "cita", "okmTexto", "subLista", "error", "errorCaja", "min", "fuerte",
-                                    "tituloSeccion", "queLista", "queListaAtr", "perfilRol", "dato"};
+                                    "tituloSeccion", "queLista", "queListaAtr", "perfilRol", "dato", "turno",
+                                    "evAviso", "evTexto", "pasoArchNombre", "pasoArchDato"};
     l->setWordWrap(largos.contains(QString::fromLatin1(rol)));
     l->setTextFormat(Qt::AutoText);
     return l;
