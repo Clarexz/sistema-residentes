@@ -21,6 +21,8 @@ public:
     void abrirSeguimiento(const DestinoSeguimiento& d);
     // Guarda una captura de cada pantalla en `carpeta` (solo para revisar el diseño).
     void capturarTodo(const QString& carpeta);
+    // Prueba del panel lateral con eventos sintéticos (se corre dentro de --captura).
+    void pruebaPanelLateral();
 
 signals:
     void cerrarSesion();
