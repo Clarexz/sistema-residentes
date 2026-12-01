@@ -4,10 +4,12 @@
 // marino semitransparente (docs/diseno-interfaz.md). Cada campo lleva su etiqueta visible; la validación
 // de obligatorios sale bajo cada campo y el error del backend (Result::mensaje) arriba de los botones.
 // `exec()` espera con un bucle local y regresa QDialog::Accepted o QDialog::Rejected, igual que un diálogo.
-// Cierran el panel: Esc, clic en el velo, la X y "Cancelar".
+// Cierran el panel: Esc, clic en el velo, la X y "Cancelar". Mientras está abierto, el resto de la
+// ventana queda deshabilitado (ni teclado, ni Tab, ni atajos llegan debajo).
 #include <QDialog>
 #include <QEventLoop>
 #include <QMap>
+#include <QPointer>
 #include <QVariant>
 #include <QWidget>
 #include <functional>
@@ -54,6 +56,7 @@ public:
 protected:
     void paintEvent(QPaintEvent* e) override;
     void mousePressEvent(QMouseEvent* e) override;
+    void keyPressEvent(QKeyEvent* e) override;
     bool eventFilter(QObject* o, QEvent* e) override;
 
 private:
@@ -63,8 +66,11 @@ private:
     QLabel* error_;
     QFrame* panel_;
     QWidget* primero_ = nullptr;
-    QPropertyAnimation* anim_ = nullptr;
+    QPointer<QPropertyAnimation> anim_;
     QEventLoop* bucle_ = nullptr;
+    bool animado_ = false;
+    bool cerrando_ = false;
+    QList<std::pair<QPointer<QWidget>, Qt::FocusPolicy>> bloqueados_;
     int resultado_ = QDialog::Rejected;
     std::function<QString(const Valores&)> guardar_;
     static constexpr int kAncho = 420;
@@ -72,4 +78,5 @@ private:
     void intentar();
     void terminar(int resultado);
     void acomodar();
+    void bloquearFondo(bool bloquear);
 };

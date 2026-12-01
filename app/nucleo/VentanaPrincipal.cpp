@@ -1,6 +1,9 @@
 #include "nucleo/VentanaPrincipal.h"
 
 #include <QApplication>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QTextStream>
 #include <QButtonGroup>
 #include <QDesktopServices>
 #include <QDir>
@@ -275,4 +278,50 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
             abrir->click();  // regresa cuando el temporizador cierra el panel
         }
     }
+
+    pruebaPanelLateral();
+}
+
+// Prueba automática del panel lateral con eventos sintéticos: Esc, clic en el velo, Enter con
+// campos llenos y vacíos, y que la ventana de abajo quede bloqueada. Escribe el resultado a stdout.
+void VentanaPrincipal::pruebaPanelLateral() {
+    QTextStream out(stdout);
+    auto crear = [this](const QString& valor) {
+        Campo c{"x", "Nombre", Campo::Tipo::Texto, valor};
+        return new Formulario("Prueba", "Panel lateral", {c}, "Guardar",
+                              [](const Formulario::Valores&) { return QString(); }, this);
+    };
+    auto tecla = [](int k) {
+        QWidget* f = QApplication::focusWidget();
+        if (!f) return;
+        QKeyEvent ev(QEvent::KeyPress, k, Qt::NoModifier);
+        QCoreApplication::sendEvent(f, &ev);
+    };
+    auto probar = [&](const char* nombre, const QString& valor, const std::function<void(Formulario*)>& accion,
+                      int esperado) {
+        auto* f = crear(valor);
+        bool fondoBloqueado = false;
+        QTimer::singleShot(0, f, [&] {
+            fondoBloqueado = property("panelAbierto").toBool() && f->isAncestorOf(QApplication::focusWidget());
+            accion(f);
+        });
+        // Red de seguridad: si la acción no cierra el panel, se cierra para no bloquear la captura.
+        QTimer::singleShot(1500, f, [f] { f->cerrar(); });
+        const int r = f->exec();
+        const bool fondoRestaurado = !property("panelAbierto").toBool();
+        delete f;
+        const bool ok = r == esperado && fondoBloqueado && fondoRestaurado;
+        out << "Panel lateral " << nombre << ": " << (ok ? "OK" : "FALLO") << " (resultado " << r
+            << ", fondo bloqueado " << fondoBloqueado << ", restaurado " << fondoRestaurado << ")\n";
+    };
+    probar("Esc", "abc", [&](Formulario*) { tecla(Qt::Key_Escape); }, QDialog::Rejected);
+    probar("clic en el velo", "abc", [&](Formulario* f) {
+        QMouseEvent ev(QEvent::MouseButtonPress, QPointF(10, 10), QPointF(10, 10), Qt::LeftButton, Qt::LeftButton,
+                       Qt::NoModifier);
+        QCoreApplication::sendEvent(f, &ev);
+    }, QDialog::Rejected);
+    probar("Enter con campos llenos", "abc", [&](Formulario*) { tecla(Qt::Key_Return); }, QDialog::Accepted);
+    probar("Enter con campo obligatorio vacio (no cierra)", "", [&](Formulario*) { tecla(Qt::Key_Return); },
+           QDialog::Rejected);
+    out.flush();
 }

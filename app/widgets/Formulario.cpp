@@ -9,13 +9,13 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QShortcut>
 #include <QVBoxLayout>
 
 #include "nucleo/Estilo.h"
@@ -39,9 +39,9 @@ Formulario::Formulario(const QString& titulo, const QString& sub, QList<Campo> c
     panel_->setProperty("rol", "panelLateral");
     panel_->setAttribute(Qt::WA_StyledBackground, true);
     auto* sombra = new QGraphicsDropShadowEffect(panel_);
-    sombra->setBlurRadius(40);
+    sombra->setBlurRadius(32);
     sombra->setOffset(-6, 0);
-    sombra->setColor(QColor(27, 42, 74, 70));
+    sombra->setColor(QColor(27, 42, 74, 45));
     panel_->setGraphicsEffect(sombra);
 
     auto* raiz = new QVBoxLayout(panel_);
@@ -167,14 +167,12 @@ Formulario::Formulario(const QString& titulo, const QString& sub, QList<Campo> c
     connect(cancelar, &QPushButton::clicked, this, [this] { terminar(QDialog::Rejected); });
     connect(x, &QPushButton::clicked, this, [this] { terminar(QDialog::Rejected); });
     connect(ok, &QPushButton::clicked, this, &Formulario::intentar);
-    auto* esc = new QShortcut(Qt::Key_Escape, this);
-    esc->setContext(Qt::WidgetWithChildrenShortcut);
-    connect(esc, &QShortcut::activated, this, [this] { terminar(QDialog::Rejected); });
 
     if (parentWidget()) parentWidget()->installEventFilter(this);
 }
 
 Formulario::~Formulario() {
+    bloquearFondo(false);
     if (bucle_) bucle_->quit();
 }
 
@@ -185,8 +183,30 @@ void Formulario::acomodar() {
     panel_->setGeometry(width() - kAncho, 0, kAncho, height());
 }
 
+void Formulario::bloquearFondo(bool bloquear) {
+    if (bloquear) {
+        if (!bloqueados_.isEmpty() || !parentWidget()) return;
+        parentWidget()->setProperty("panelAbierto", true);
+        const auto todos = parentWidget()->findChildren<QWidget*>();
+        for (auto* w : todos) {
+            if (w == this || isAncestorOf(w) || w->focusPolicy() == Qt::NoFocus) continue;
+            bloqueados_.append({w, w->focusPolicy()});
+            w->setFocusPolicy(Qt::NoFocus);
+        }
+        if (auto* f = QApplication::focusWidget(); f && !isAncestorOf(f)) f->clearFocus();
+    } else {
+        if (parentWidget()) parentWidget()->setProperty("panelAbierto", false);
+        for (auto& [w, politica] : bloqueados_)
+            if (w) w->setFocusPolicy(politica);
+        bloqueados_.clear();
+    }
+}
+
 void Formulario::abrir(bool animar) {
     if (!parentWidget()) return;
+    cerrando_ = false;
+    animado_ = animar;
+    bloquearFondo(true);
     acomodar();
     show();
     raise();
@@ -217,13 +237,34 @@ int Formulario::exec() {
     bucle.exec();
     bucle_ = nullptr;
     hide();
+    bloquearFondo(false);
     return resultado_;
 }
 
 void Formulario::terminar(int resultado) {
+    if (cerrando_ || !isVisible()) {
+        if (!isVisible() && bucle_) bucle_->quit();
+        return;
+    }
+    cerrando_ = true;
     resultado_ = resultado;
-    hide();
-    if (bucle_) bucle_->quit();
+    bloquearFondo(false);
+    auto fin = [this] {
+        hide();
+        if (bucle_) bucle_->quit();
+    };
+    if (!animado_) {
+        fin();
+        return;
+    }
+    if (anim_) anim_->stop();
+    auto* sale = new QPropertyAnimation(panel_, "pos", this);
+    sale->setDuration(150);
+    sale->setEasingCurve(QEasingCurve::InCubic);
+    sale->setStartValue(panel_->pos());
+    sale->setEndValue(QPoint(width(), 0));
+    connect(sale, &QPropertyAnimation::finished, this, fin);
+    sale->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
 void Formulario::paintEvent(QPaintEvent*) {
@@ -234,6 +275,15 @@ void Formulario::paintEvent(QPaintEvent*) {
 void Formulario::mousePressEvent(QMouseEvent* e) {
     if (!panel_->geometry().contains(e->position().toPoint())) terminar(QDialog::Rejected);
     e->accept();
+}
+
+void Formulario::keyPressEvent(QKeyEvent* e) {
+    if (e->key() == Qt::Key_Escape) {
+        terminar(QDialog::Rejected);
+        e->accept();
+        return;
+    }
+    QWidget::keyPressEvent(e);
 }
 
 bool Formulario::eventFilter(QObject* o, QEvent* e) {
@@ -251,7 +301,7 @@ void Formulario::intentar() {
         else if (auto* de = qobject_cast<QDateEdit*>(ed)) val = de->date().toString(Qt::ISODate);
         else if (auto* sp = qobject_cast<QDoubleSpinBox*>(ed)) val = QString::number(sp->value(), 'f', sp->decimals());
         else if (auto* te = qobject_cast<QPlainTextEdit*>(ed)) val = te->toPlainText().trimmed();
-        else if (auto* le = qobject_cast<QLineEdit*>(ed)) val = le->text().trimmed();
+        else if (auto* le = qobject_cast<QLineEdit*>(ed)) val = c.tipo == Campo::Tipo::Contrasena ? le->text() : le->text().trimmed();
         vals[c.clave] = val;
         const bool vacio = c.obligatorio && val.isEmpty() && c.tipo != Campo::Tipo::Opciones;
         errores_[c.clave]->setText(c.errorVacio.isEmpty() ? "Escribe " + c.etiqueta.toLower() + "." : c.errorVacio);
