@@ -40,7 +40,8 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - Linux: `linux-core` con todas las pruebas, incluidas las de MySQL, la instalación y el respaldo.
 - Windows (MSVC): los tres pasos de abajo sin MySQL (esas pruebas se saltan) y la compilación
   Release con la interfaz (Qt 6.8.3 con `install-qt-action`). Abre la app con `--captura` y sube las
-  imágenes como artefacto `capturas`; si existe `installer/setup.iss`, también el `setup.exe`
+  imágenes como artefacto `capturas`, luego corre `--prueba` (flujos de la interfaz con el backend
+  simulado; falla si alguna comprobación falla); si existe `installer/setup.iss`, también el `setup.exe`
   (artefacto `instalador`).
 - La primera corrida en Windows compila vcpkg (más de una hora); luego sale de la caché.
 

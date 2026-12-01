@@ -120,6 +120,15 @@ jobs:
           if ($n -eq 0) { throw 'La app no guardó ninguna captura.' }
           "Capturas: $n"
 
+      - name: Prueba de flujos de la interfaz
+        shell: pwsh
+        run: |
+          $p = Start-Process -PassThru -FilePath build\windows-release\app\Release\SistemaResidentes.exe `
+                 -ArgumentList '--prueba' -RedirectStandardOutput prueba-flujos.txt
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'La prueba de flujos no terminó en 5 minutos.' }
+          Get-Content prueba-flujos.txt -Encoding utf8
+          if ($p.ExitCode -ne 0) { throw "La prueba de flujos falló (código $($p.ExitCode))" }
+
       - name: Subir capturas
         if: always()
         uses: actions/upload-artifact@v4
