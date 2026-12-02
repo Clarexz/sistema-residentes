@@ -34,12 +34,42 @@
 
 using namespace estilo;
 
+namespace {
+// Etiqueta de una sola línea que recorta con "…" en vez de ensanchar o cortar su tarjeta.
+class EtiquetaElidida : public QLabel {
+public:
+    EtiquetaElidida(const QString& texto, QWidget* padre) : QLabel(padre), completo_(texto) {
+        setToolTip(texto);
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        setText(texto);
+    }
+    QSize minimumSizeHint() const override { return {0, QLabel::minimumSizeHint().height()}; }
+
+protected:
+    void resizeEvent(QResizeEvent* e) override {
+        QLabel::resizeEvent(e);
+        ajustar();
+    }
+    void changeEvent(QEvent* e) override {
+        QLabel::changeEvent(e);
+        if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange) ajustar();
+    }
+
+private:
+    void ajustar() {
+        const QString t = fontMetrics().elidedText(completo_, Qt::ElideRight, qMax(0, width()));
+        if (t != text()) setText(t);
+    }
+    QString completo_;
+};
+}  // namespace
+
 VentanaPrincipal::VentanaPrincipal(Contexto ctx, QWidget* parent)
     : QMainWindow(parent), ctx_(std::move(ctx)) {
     setWindowTitle("Residencias ITR");
-    // 780 de alto: con menos, el menú lateral se aplastaba (el texto del perfil y la tarjeta de formatos
-    // salían cortados) porque Qt no cuenta las líneas de más de los textos con salto de línea al calcular el mínimo.
-    setMinimumSize(1180, 780);
+    // 700 de alto: pantallas de 768 px de alto (con barra de tareas) caben. Si el menú lateral ya no cabe,
+    // se desplaza dentro de su tarjeta en vez de aplastarse.
+    setMinimumSize(1180, 700);
     resize(1440, 900);
 
     auto* central = new QWidget(this);
@@ -110,8 +140,20 @@ QWidget* VentanaPrincipal::armarSidebar() {
     side->setProperty("rol", "sidebar");
     side->setAttribute(Qt::WA_StyledBackground);
     side->setFixedWidth(244);
-    auto* lay = new QVBoxLayout(side);
-    lay->setContentsMargins(14, 22, 14, 18);
+    auto* exterior = new QVBoxLayout(side);
+    exterior->setContentsMargins(0, 8, 0, 8);
+    exterior->setSpacing(0);
+    auto* desplazable = new QScrollArea(side);
+    desplazable->setProperty("rol", "scrollSide");
+    desplazable->setWidgetResizable(true);
+    desplazable->setFrameShape(QFrame::NoFrame);
+    desplazable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* contenido = new QWidget;
+    contenido->setProperty("rol", "sidebarCont");
+    desplazable->setWidget(contenido);
+    exterior->addWidget(desplazable);
+    auto* lay = new QVBoxLayout(contenido);
+    lay->setContentsMargins(14, 14, 14, 10);
     lay->setSpacing(6);
 
     // Marca
@@ -135,7 +177,7 @@ QWidget* VentanaPrincipal::armarSidebar() {
     perfil->setProperty("rol", "perfil");
     perfil->setAttribute(Qt::WA_StyledBackground);
     auto* pv0 = new QVBoxLayout(perfil);
-    pv0->setContentsMargins(12, 12, 10, 10);
+    pv0->setContentsMargins(12, 12, 12, 10);
     pv0->setSpacing(8);
     auto* ph = new QHBoxLayout;
     ph->setSpacing(10);
@@ -143,17 +185,18 @@ QWidget* VentanaPrincipal::armarSidebar() {
     ph->addWidget(new ui::Iniciales(conv::iniciales(nombre), 38, Qt::white, kMarino, perfil), 0, Qt::AlignTop);
     auto* pv = new QVBoxLayout;
     pv->setSpacing(0);
-    auto* pn = ui::etiqueta(conv::nombreCorto(nombre), "perfilNombre", perfil);
-    pn->setWordWrap(true);
-    auto* pr = ui::etiqueta(conv::textoRol(ctx_.sesion.rol), "perfilRol", perfil);
-    pr->setWordWrap(true);
+    auto* pn = new EtiquetaElidida(conv::nombreCorto(nombre), perfil);
+    pn->setProperty("rol", "perfilNombre");
+    auto* pr = new EtiquetaElidida(conv::textoRol(ctx_.sesion.rol), perfil);
+    pr->setProperty("rol", "perfilRol");
     pv->addWidget(pn);
     pv->addWidget(pr);
     ph->addLayout(pv, 1);
     pv0->addLayout(ph);
-    // Acciones de la sesión en su propia fila, para que nombre y cargo se lean enteros.
+    // Acciones de la sesión en su propia fila: botones de 30x30 que no se aprietan ni se recortan.
     auto* acciones = new QHBoxLayout;
-    acciones->setSpacing(4);
+    acciones->setContentsMargins(0, 0, 2, 0);
+    acciones->setSpacing(8);
     acciones->addStretch(1);
     auto* clave = new QPushButton(perfil);
     clave->setProperty("rol", "icoSide");
@@ -314,16 +357,19 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
         grab().save(QDir(carpeta).filePath("1-Seguimiento-documentos-e-historial.png"));
         sa->verticalScrollBar()->setValue(0);
     }
-    // Panel lateral del formulario "Registrar estudiante": se abre con el botón real y un temporizador
-    // lo fotografía y lo cierra, así el modo captura nunca se queda esperando.
-    if (botones_.contains(Pantalla::Estudiantes)) {
-        ir(Pantalla::Estudiantes);
+    // Paneles laterales de "Registrar estudiante" y "Registrar asesor": se abren con el botón real y un
+    // temporizador los fotografía y los cierra, así el modo captura nunca se queda esperando.
+    struct Panel { Pantalla pantalla; const char* boton; const char* archivo; };
+    for (const Panel& pn : {Panel{Pantalla::Estudiantes, "Registrar estudiante", "formulario.png"},
+                            Panel{Pantalla::Asesores, "Registrar asesor", "formulario-asesor.png"}}) {
+        if (!botones_.contains(pn.pantalla)) continue;
+        ir(pn.pantalla);
         QCoreApplication::processEvents();
         QPushButton* abrir = nullptr;
-        for (auto* b : pantallas_[Pantalla::Estudiantes]->findChildren<QPushButton*>())
-            if (b->text() == "Registrar estudiante") abrir = b;
+        for (auto* b : pantallas_[pn.pantalla]->findChildren<QPushButton*>())
+            if (b->text() == pn.boton) abrir = b;
         if (abrir) {
-            const QString ruta = QDir(carpeta).filePath("formulario.png");
+            const QString ruta = QDir(carpeta).filePath(pn.archivo);
             QTimer::singleShot(450, this, [this, ruta] {
                 grab().save(ruta);
                 for (auto* f : findChildren<Formulario*>()) f->cerrar();

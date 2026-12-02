@@ -46,7 +46,7 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
     raiz->setSpacing(18);
 
     raiz->addWidget(ui::encabezado("Seguimiento", "Elige un residente para ver su expediente y lo que falta por hacer.",
-                                   crearBuscador("Buscar por nombre o matrícula"), this));
+                                   crearBuscador("Buscar por nombre o número de control"), this));
 
     // ---- Filtros (fijos)
     auto* filtros = new QHBoxLayout;
@@ -596,6 +596,13 @@ QWidget* PantallaSeguimiento::armarDocumentos() {
         tl->setMaximumWidth(160);
         tl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         h->addWidget(tl);
+        if (ent && ctx_->puede(sr::Accion::VerDocumentos)) {
+            auto* ab = ui::boton("Abrir", "sec", {}, fila);
+            ab->setToolTip("Abrir el archivo de la versión " + QString::number(ent->version));
+            const int64_t eid = ent->id;
+            connect(ab, &QPushButton::clicked, this, [this, eid] { abrirArchivo(eid); });
+            h->addWidget(ab);
+        }
         t->cuerpo()->addWidget(fila);
     }
     return t;
@@ -620,6 +627,7 @@ QWidget* PantallaSeguimiento::armarHistorial() {
         QString titulo;
         QString clase;  // "" = texto, o clase de estado
         QString nota;
+        int64_t entregaId = 0;  // versión que se puede abrir (0 = ninguna)
     };
     std::vector<Evento> evs;
     for (const auto& ver : rv.valor) {
@@ -627,13 +635,13 @@ QWidget* PantallaSeguimiento::armarHistorial() {
         if (!rh.ok) continue;
         for (const auto& c : rh.valor) {
             if (c.estadoAnterior == EstadoDoc::Pendiente && c.estadoNuevo == EstadoDoc::Entregado) {
-                evs.push_back({c.fecha, QStringLiteral("Se subió la versión %1").arg(ver.version), "", conv::q(ver.nombreArchivo)});
+                evs.push_back({c.fecha, QStringLiteral("Se subió la versión %1").arg(ver.version), "", conv::q(ver.nombreArchivo), ver.id});
             } else if (c.estadoNuevo == EstadoDoc::ConCorrecciones) {
-                evs.push_back({c.fecha, "Se pidieron correcciones", "obs", conv::q(c.observaciones)});
+                evs.push_back({c.fecha, "Se pidieron correcciones", "obs", conv::q(c.observaciones), 0});
             } else if (c.estadoNuevo == EstadoDoc::Completado) {
-                evs.push_back({c.fecha, "Aprobado", "ok", conv::q(c.observaciones)});
+                evs.push_back({c.fecha, "Aprobado", "ok", conv::q(c.observaciones), 0});
             } else if (c.estadoNuevo == EstadoDoc::EnRevision) {
-                evs.push_back({c.fecha, "Se empezó a revisar", "", {}});
+                evs.push_back({c.fecha, "Se empezó a revisar", "", {}, 0});
             }
         }
     }
@@ -661,6 +669,12 @@ QWidget* PantallaSeguimiento::armarHistorial() {
         }
         if (!e.nota.isEmpty()) v->addWidget(ui::etiqueta(e.clase.isEmpty() ? e.nota : "“" + e.nota + "”", e.clase.isEmpty() ? "min" : "cita", w));
         h->addLayout(v, 1);
+        if (e.entregaId != 0 && ctx_->puede(sr::Accion::VerDocumentos)) {
+            auto* ab = ui::boton("Abrir", "sec", {}, w);
+            const int64_t eid = e.entregaId;
+            connect(ab, &QPushButton::clicked, this, [this, eid] { abrirArchivo(eid); });
+            h->addWidget(ab, 0, Qt::AlignTop);
+        }
         t->cuerpo()->addWidget(w);
     }
     Q_UNUSED(nombre);
@@ -741,10 +755,18 @@ void PantallaSeguimiento::subir(int64_t tipoDocumentoId) {
 void PantallaSeguimiento::abrirArchivo(int64_t entregaId) {
     auto r = ctx_->backend->documentos->rutaArchivo(ctx_->sesion, entregaId);
     if (!r.ok) {
-        mostrarError(r.mensaje);
+        // Sin archivo en disco (documentos de ejemplo o archivo movido): se explica sin tono de falla.
+        if (qApp->property("sr_prueba").toBool()) {
+            emit aviso(conv::q(r.mensaje));
+            return;
+        }
+        QMessageBox::information(this, "No se puede abrir el archivo", conv::q(r.mensaje));
         return;
     }
-    QDesktopServices::openUrl(QUrl::fromLocalFile(conv::q(r.valor)));
+    if (qApp->property("sr_prueba").toBool()) return;  // la prueba no abre programas externos
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(conv::q(r.valor))))
+        QMessageBox::information(this, "No se puede abrir el archivo",
+                                 "El archivo existe, pero el sistema no encontró un programa para abrirlo.");
 }
 
 void PantallaSeguimiento::calificar(int numero) {

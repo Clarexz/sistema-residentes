@@ -124,7 +124,7 @@ int main(int argc, char* argv[]) {
 
         if (captura) {
             const int ancho = args.isSet("ancho") ? qMax(1180, args.value("ancho").toInt()) : 1440;
-            const int alto = args.isSet("alto") ? qMax(780, args.value("alto").toInt()) : 900;
+            const int alto = args.isSet("alto") ? qMax(700, args.value("alto").toInt()) : 900;
             // Con --alto o --ancho la ventana se pinta sin mostrarse: así el sistema no la recorta al tamaño de la pantalla.
             if (args.isSet("alto") || args.isSet("ancho")) ventana.setAttribute(Qt::WA_DontShowOnScreen);
             ventana.resize(ancho, alto);

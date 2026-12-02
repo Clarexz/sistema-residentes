@@ -65,6 +65,40 @@ SiguientePaso calcular(const Entrada& e) {
         }
     }
 
+    // 1b. El asesor no revisa el documento, pero lo lee para calificar: lo subió la coordinación.
+    if (!sr::permitido(rol, sr::Accion::RevisarDocumentos) && sr::permitido(rol, sr::Accion::VerDocumentos)) {
+        const sr::EntregaDocumento* espera = nullptr;
+        for (const auto& x : e.entregas) {
+            if (x.estado != sr::EstadoDoc::Entregado && x.estado != sr::EstadoDoc::EnRevision) continue;
+            if (!espera || x.fechaEntrega < espera->fechaEntrega) espera = &x;
+        }
+        if (espera) {
+            const bool puedeCalificar = sr::permitido(rol, sr::Accion::CalificarEvaluaciones) && esAsesorAsignado(e);
+            int pendiente = 0;
+            if (puedeCalificar) {
+                for (int n = 1; n <= 3 && pendiente == 0; ++n) {
+                    const bool hecha = std::any_of(e.evaluaciones.begin(), e.evaluaciones.end(), [&](const auto& ev) {
+                        return ev.numero == n && ev.asesorId == e.sesion.asesorId;
+                    });
+                    if (!hecha) pendiente = n;
+                }
+            }
+            p.titulo = "Revisa el " + nombreFormato(e, espera->tipoDocumentoId) + " que subió la coordinación" +
+                       (pendiente ? " y captura la evaluación" : "");
+            p.texto = "Ábrelo para leerlo" +
+                      std::string(pendiente ? " y, cuando lo hayas revisado, captura tu calificación de 0 a 100."
+                                            : ". La coordinación se encarga de aprobarlo o pedir correcciones.");
+            p.entregaId = espera->id;
+            p.tipoDocumentoId = espera->tipoDocumentoId;
+            p.acciones = {Accion::AbrirArchivo};
+            if (pendiente) {
+                p.numeroEvaluacion = pendiente;
+                p.acciones.push_back(Accion::Calificar);
+            }
+            return p;
+        }
+    }
+
     // 2. Evaluación por cerrar que le toca a quien tiene la sesión.
     if (sr::permitido(rol, sr::Accion::CalificarEvaluaciones) && esAsesorAsignado(e)) {
         for (const auto& f : e.fechas) {
