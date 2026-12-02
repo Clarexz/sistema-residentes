@@ -22,6 +22,7 @@ QFrame[rol="sidebar"] QLabel { color: #FFFFFF; }
 QLabel[rol="logo"] { background: #CDEB3A; color: #1B2A4A; border-radius: 9px; font-weight: 700; font-size: 13px; }
 QLabel[rol="marcaTitulo"] { font-size: 15px; font-weight: 600; }
 QFrame[rol="sidebar"] QLabel[rol="marcaSub"] { color: #C9D3E6; font-size: 11.5px; }
+QScrollArea[rol="scrollSide"], QScrollArea[rol="scrollSide"] > QWidget > QWidget[rol="sidebarCont"], QScrollArea[rol="scrollSide"] > QWidget { background: transparent; }
 QFrame[rol="perfil"] { background: #2A3D66; border-radius: 14px; }
 QLabel[rol="perfilNombre"] { font-size: 13.5px; font-weight: 600; }
 QFrame[rol="sidebar"] QLabel[rol="perfilRol"] { color: #C9D3E6; font-size: 12px; }

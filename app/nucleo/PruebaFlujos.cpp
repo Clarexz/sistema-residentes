@@ -833,6 +833,111 @@ void pruebaNavegacion(const std::function<std::shared_ptr<sr::Backend>()>& nuevo
     }
 }
 
+// ---- Retroalimentación de coordinación ----
+
+// Texto visible de una ventana: etiquetas, botones y marcadores de los campos.
+QString textoVisible(QWidget* raiz) {
+    QStringList t;
+    for (auto* l : raiz->findChildren<QLabel*>())
+        if (l->isVisible()) t << l->text();
+    for (auto* b : raiz->findChildren<QPushButton*>())
+        if (b->isVisible()) t << b->text() << b->toolTip();
+    for (auto* e : raiz->findChildren<QLineEdit*>())
+        if (e->isVisible()) t << e->placeholderText();
+    return t.join("
+");
+}
+
+void pruebaRetroalimentacion(const std::function<std::shared_ptr<sr::Backend>()>& nuevo) {
+    escribir("--- 7. Retroalimentación: asesor ve y abre documentos, sin número de empleado, número de control ---");
+    auto be = nuevo();
+
+    // El asesor ve y puede abrir cada documento de su residente.
+    sr::Sesion sa;
+    auto va = ventanaDe(be, "lgarza", "asesor2026", &sa);
+    if (!va) return comprobar("asesor documentos: abrir sesión como lgarza", false);
+    const auto suyas = residencias(be, sa, sr::EstadoSeguimiento::Todos);
+    int abrirTotal = 0, entregados = 0;
+    bool pasoDeRevision = false, pasoAbrirArchivo = false;
+    for (const auto& r : suyas) {
+        va->abrirSeguimiento({sr::EstadoSeguimiento::Todos, r.residenciaId, false});
+        esperar(150);
+        auto ent = be->documentos->entregas(sa, r.residenciaId);
+        if (ent.ok) entregados += static_cast<int>(ent.valor.size());
+        const auto abrir = botones(va.get(), "Abrir");
+        abrirTotal += abrir.size();
+        for (auto* b : abrir) b->click();  // en la prueba no abre programas: solo no debe fallar
+        pasoDeRevision |= hayTexto(va.get(), "que subió la coordinación");
+        pasoAbrirArchivo |= boton(va.get(), "Abrir archivo") != nullptr;
+    }
+    comprobar("asesor documentos: lgarza ve residencias", !suyas.empty());
+    comprobar("asesor documentos: cada documento entregado tiene su botón Abrir", entregados > 0 && abrirTotal >= entregados,
+              QString("%1 documentos, %2 botones").arg(entregados).arg(abrirTotal));
+    comprobar("asesor siguiente paso: dice que revise lo que subió la coordinación", pasoDeRevision);
+    comprobar("asesor siguiente paso: ofrece Abrir archivo", pasoAbrirArchivo);
+    va.reset();
+
+    // Coordinación conserva su paso: aprobar o pedir correcciones.
+    auto vc = ventanaDe(be, "coordinacion", "coord2026");
+    if (vc) {
+        vc->abrirSeguimiento({sr::EstadoSeguimiento::PorRevisar, 0, false});
+        esperar(150);
+        comprobar("coordinación siguiente paso: sigue ofreciendo Aprobar", boton(vc.get(), "Aprobar", true) != nullptr);
+        comprobar("coordinación siguiente paso: los documentos también tienen Abrir", !botones(vc.get(), "Abrir").isEmpty());
+    }
+    vc.reset();
+
+    // Formulario de asesores sin número de empleado; ningún "Matrícula" a la vista.
+    auto vad = ventanaDe(be, "admin", "admin2026");
+    if (!vad) return comprobar("asesor formulario: abrir sesión como admin", false);
+    irA(*vad, "Asesores");
+    if (auto* reg = boton(vad.get(), "Registrar asesor")) {
+        bool sinNumero = false, conNombre = false;
+        const bool abrio = conPanel(vad.get(), [&](Formulario* f) {
+            const QString t = textoVisible(f);
+            sinNumero = !t.contains("empleado", Qt::CaseInsensitive);
+            conNombre = t.contains("Nombre completo");
+            f->cerrar();
+        }, [&] { reg->click(); });
+        comprobar("asesor formulario: se abre", abrio && conNombre);
+        comprobar("asesor formulario: no pide número de empleado", sinNumero);
+    } else {
+        comprobar("asesor formulario: existe Registrar asesor", false);
+    }
+    comprobar("asesores lista: no muestra número de empleado", !textoVisible(vad.get()).contains("empleado", Qt::CaseInsensitive));
+    vad.reset();
+
+    struct U { const char* usuario; const char* clave; };
+    for (const U u : {U{"coordinacion", "coord2026"}, U{"admin", "admin2026"}, U{"lgarza", "asesor2026"}}) {
+        auto v = ventanaDe(be, u.usuario, u.clave);
+        if (!v) {
+            comprobar(QString("número de control %1: abrir sesión").arg(u.usuario), false);
+            continue;
+        }
+        QString malos;
+        for (auto* b : v->findChildren<QPushButton*>()) {
+            if (b->property("rol").toString() != "nav") continue;
+            b->click();
+            esperar(120);
+            if (textoVisible(v.get()).contains("matr", Qt::CaseInsensitive)) malos += b->text() + " ";
+        }
+        comprobar(QString("número de control %1: ninguna pantalla dice matrícula").arg(u.usuario), malos.isEmpty(), malos);
+    }
+    auto ve = ventanaDe(be, "admin", "admin2026");
+    if (ve) {
+        irA(*ve, "Estudiantes");
+        if (auto* reg = boton(ve.get(), "Registrar estudiante")) {
+            bool limpio = false;
+            conPanel(ve.get(), [&](Formulario* f) {
+                const QString t = textoVisible(f);
+                limpio = t.contains("Número de control") && !t.contains("matr", Qt::CaseInsensitive);
+                f->cerrar();
+            }, [&] { reg->click(); });
+            comprobar("número de control: el formulario de estudiantes dice Número de control", limpio);
+        }
+    }
+}
+
 }  // namespace
 
 int correrPruebaFlujos(const std::function<std::shared_ptr<sr::Backend>()>& crearBackend) {
@@ -844,6 +949,7 @@ int correrPruebaFlujos(const std::function<std::shared_ptr<sr::Backend>()>& crea
         std::_Exit(2);
     });
     guardia.start(240000);
+    qApp->setProperty("sr_prueba", true);  // las pantallas no abren programas externos
 
     pruebaLogin(crearBackend);
     pruebaContrasena(crearBackend);
@@ -851,6 +957,7 @@ int correrPruebaFlujos(const std::function<std::shared_ptr<sr::Backend>()>& crea
     pruebaFormularios(crearBackend);
     pruebaAdmin(crearBackend);
     pruebaNavegacion(crearBackend);
+    pruebaRetroalimentacion(crearBackend);
 
     escribir(QString("Resultado: %1 comprobaciones, %2 fallas").arg(g_total).arg(g_fallas));
     return g_fallas == 0 ? 0 : 1;

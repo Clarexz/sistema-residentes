@@ -58,12 +58,12 @@ void PantallaEstudiantes::llenar() {
                                                        res.ok && !res.valor.empty() ? "ok" : "pend")));
     }
     ponerConteo(conv::plural(n, "estudiante", "estudiantes"));
-    if (n == 0) vacio("No hay estudiantes con ese filtro", "Prueba con otro nombre o matrícula, o registra uno nuevo.");
+    if (n == 0) vacio("No hay estudiantes con ese filtro", "Prueba con otro nombre o número de control, o registra uno nuevo.");
 }
 
 void PantallaEstudiantes::editar(const sr::Alumno& a, bool nuevo) {
     QList<Campo> campos = {
-        {"matricula", "Matrícula", Campo::Tipo::Texto, conv::q(a.matricula), true, "Ej.: 21580123", {}, !nuevo},
+        {"matricula", "Número de control", Campo::Tipo::Texto, conv::q(a.matricula), true, "Ej.: 21580123", {}, !nuevo},
         {"nombre", "Nombre completo", Campo::Tipo::Texto, conv::q(a.nombre), true, "Nombre y apellidos"},
         {"carrera", "Carrera", Campo::Tipo::Opciones, conv::q(a.carrera), true, {}, kCarreras},
         {"correo", "Correo institucional", Campo::Tipo::Texto, conv::q(a.correo), false, "l21580123@reynosa.tecnm.mx"},

@@ -79,7 +79,6 @@ void PantallaAsesores::editar(const sr::Asesor& a, bool nuevo) {
         {"nombre", "Nombre completo", Campo::Tipo::Texto, conv::q(a.nombre), true},
         {"tipo", "Tipo", Campo::Tipo::Opciones, a.tipo == sr::TipoAsesor::Externo ? "e" : "i", true, {},
          {{"Interno (docente del ITR)", "i"}, {"Externo (de la empresa)", "e"}}},
-        {"numEmpleado", "Número de empleado", Campo::Tipo::Texto, conv::q(a.numEmpleado), false, "Solo asesores internos"},
         {"departamento", "Departamento o empresa", Campo::Tipo::Texto, conv::q(a.departamento), true},
         {"correo", "Correo", Campo::Tipo::Texto, conv::q(a.correo), false},
         {"telefono", "Teléfono", Campo::Tipo::Texto, conv::q(a.telefono), false},
@@ -87,11 +86,11 @@ void PantallaAsesores::editar(const sr::Asesor& a, bool nuevo) {
     if (cuentas.size() > 1)
         campos.append({"usuario", "Cuenta con la que califica", Campo::Tipo::Opciones, QString::number(a.usuarioId), false, {}, cuentas});
     Formulario f(nuevo ? "Registrar asesor" : "Editar asesor", {}, campos, nuevo ? "Registrar" : "Guardar cambios",
-                 [this, a](const Formulario::Valores& v) -> QString {
+                 [this, a, nuevo](const Formulario::Valores& v) -> QString {
                      sr::Asesor x = a;
                      x.nombre = conv::s(v["nombre"]);
                      x.tipo = v["tipo"] == "e" ? sr::TipoAsesor::Externo : sr::TipoAsesor::Interno;
-                     x.numEmpleado = conv::s(v["numEmpleado"]);
+                     x.numEmpleado = nuevo ? std::string() : a.numEmpleado;  // ya no se captura en la interfaz
                      x.departamento = conv::s(v["departamento"]);
                      x.correo = conv::s(v["correo"]);
                      x.telefono = conv::s(v["telefono"]);
