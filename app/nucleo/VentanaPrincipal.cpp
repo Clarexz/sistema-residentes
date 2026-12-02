@@ -357,16 +357,19 @@ void VentanaPrincipal::capturarTodo(const QString& carpeta) {
         grab().save(QDir(carpeta).filePath("1-Seguimiento-documentos-e-historial.png"));
         sa->verticalScrollBar()->setValue(0);
     }
-    // Panel lateral del formulario "Registrar estudiante": se abre con el botón real y un temporizador
-    // lo fotografía y lo cierra, así el modo captura nunca se queda esperando.
-    if (botones_.contains(Pantalla::Estudiantes)) {
-        ir(Pantalla::Estudiantes);
+    // Paneles laterales de "Registrar estudiante" y "Registrar asesor": se abren con el botón real y un
+    // temporizador los fotografía y los cierra, así el modo captura nunca se queda esperando.
+    struct Panel { Pantalla pantalla; const char* boton; const char* archivo; };
+    for (const Panel& pn : {Panel{Pantalla::Estudiantes, "Registrar estudiante", "formulario.png"},
+                            Panel{Pantalla::Asesores, "Registrar asesor", "formulario-asesor.png"}}) {
+        if (!botones_.contains(pn.pantalla)) continue;
+        ir(pn.pantalla);
         QCoreApplication::processEvents();
         QPushButton* abrir = nullptr;
-        for (auto* b : pantallas_[Pantalla::Estudiantes]->findChildren<QPushButton*>())
-            if (b->text() == "Registrar estudiante") abrir = b;
+        for (auto* b : pantallas_[pn.pantalla]->findChildren<QPushButton*>())
+            if (b->text() == pn.boton) abrir = b;
         if (abrir) {
-            const QString ruta = QDir(carpeta).filePath("formulario.png");
+            const QString ruta = QDir(carpeta).filePath(pn.archivo);
             QTimer::singleShot(450, this, [this, ruta] {
                 grab().save(ruta);
                 for (auto* f : findChildren<Formulario*>()) f->cerrar();

@@ -33,6 +33,7 @@ struct Entrada {
 
 // Gana la primera regla que se cumple:
 // 1. Documento Entregado/EnRevision y el rol puede revisar -> revisarlo.
+// 1b. Rol que ve pero no revisa (asesor) y hay un documento Entregado/EnRevision -> leerlo (Abrir archivo) y, si le toca, calificar.
 // 2. Evaluación con cierre en <= 7 días sin calificar y la sesión es del asesor asignado -> capturarla.
 // 3. Documento ConCorrecciones -> esperar la corrección (subir la nueva versión cuando llegue).
 // 4. Formato obligatorio sin entrega con fecha límite vencida -> subirlo.
