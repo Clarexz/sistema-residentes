@@ -844,8 +844,7 @@ QString textoVisible(QWidget* raiz) {
         if (b->isVisible()) t << b->text() << b->toolTip();
     for (auto* e : raiz->findChildren<QLineEdit*>())
         if (e->isVisible()) t << e->placeholderText();
-    return t.join("
-");
+    return t.join(QChar(0x0A));
 }
 
 void pruebaRetroalimentacion(const std::function<std::shared_ptr<sr::Backend>()>& nuevo) {
