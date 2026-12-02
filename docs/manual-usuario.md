@@ -18,6 +18,8 @@ En esta versión los alumnos no usan la computadora: la Coordinación sube los d
 
 Cada persona ve en el menú solo lo que le toca. Si no ves una pantalla, tu rol no la usa.
 
+La ventana se puede maximizar y funciona también en pantallas de 768 píxeles de alto. Si el menú lateral no cabe completo, se desplaza hacia abajo con la rueda del ratón.
+
 ## 2. Instalar y abrir
 
 La instalación la hace una sola vez la persona de soporte con el instalador `SistemaResidentes-Setup`. Los pasos están en [`installer/README.md`](../installer/README.md).
@@ -73,19 +75,19 @@ El Asesor ve la misma pantalla con sus residentes y con tarjetas sobre las calif
 
 Aquí se hace el trabajo diario.
 
-- **Pestañas:** Todos, Por revisar, Con correcciones, Sin entregar y Terminado, cada una con su número. Hay selectores de **Carrera** y de **Asesor**, y un buscador por nombre o matrícula.
-- **Lista de residentes (izquierda, azul oscuro).** Cada uno muestra su nombre, matrícula y lo que se espera de él ("F37, espera hace 81 días"). Pulsa uno para abrir su expediente.
-- **Expediente (arriba a la derecha).** Nombre, matrícula, carrera, proyecto, empresa, asesores y una barra de etapas (Asignación, Anteproyecto, Desarrollo, Final y Cierre).
+- **Pestañas:** Todos, Por revisar, Con correcciones, Sin entregar y Terminado, cada una con su número. Hay selectores de **Carrera** y de **Asesor**, y un buscador por nombre o número de control.
+- **Lista de residentes (izquierda, azul oscuro).** Cada uno muestra su nombre, número de control y lo que se espera de él ("F37, espera hace 81 días"). Pulsa uno para abrir su expediente.
+- **Expediente (arriba a la derecha).** Nombre, número de control, carrera, proyecto, empresa, asesores y una barra de etapas (Asignación, Anteproyecto, Desarrollo, Final y Cierre).
 - **Tu siguiente paso.** El bloque azul te dice qué te toca con ese residente y trae los botones para hacerlo:
-  - **Abrir archivo:** abre el documento entregado.
+  - **Abrir archivo:** abre el documento entregado. Si eres asesor, abre el archivo que subió la coordinación.
   - **Aprobar** (con el nombre del formato, por ejemplo **Aprobar SOL**): marca el documento como completado.
   - **Pedir correcciones:** te pide escribir qué debe cambiar y regresa el documento al alumno.
   - **Subir nueva versión:** cuando el alumno corrige y te entrega otra vez.
-  - **Capturar calificación:** para el asesor, cuando cierra una evaluación.
+  - **Capturar calificación:** para el asesor, cuando cierra una evaluación. Su paso dice "Revisa el <formato> que subió la coordinación y captura la evaluación" y trae **Abrir archivo** y **Capturar calificación**.
   - Si no hay nada pendiente, dice "Todo al día".
 - **Calificaciones.** Tres tarjetas, una por evaluación. Muestran la nota, "Sin calificar" o "Falta calificar", y cuándo cierra. Las que cierran pronto llevan borde naranja.
-- **Documentos.** Cada formato con su estado y de quién es el turno ("Te toca revisarlo", "Ana debe corregirlo", "Nada pendiente"). El botón **Subir documento** sirve para cargar cualquier formato.
-- **Historial.** Pulsa un documento y abajo verás cada versión, con las observaciones que se pidieron.
+- **Documentos de <nombre>.** Cada formato entregado con su estado y de quién es el turno ("Te toca revisarlo", "Ana debe corregirlo", "Nada pendiente"). Todos tienen un botón **Abrir** para ver el archivo. El botón **Subir documento** sirve para cargar cualquier formato.
+- **Historial.** Pulsa un documento y abajo verás cada versión, con las observaciones que se pidieron. Cada versión tiene su botón **Abrir**, así puedes ver también las anteriores.
 
 ![Seguimiento: calificaciones, lista de documentos con su estado e historial de versiones](img/seguimiento-documentos.png)
 
@@ -93,14 +95,18 @@ Aquí se hace el trabajo diario.
 
 La asesora ve solo a sus residentes y, en vez de aprobar, su siguiente paso es **Capturar calificación**.
 
+![Seguimiento visto por una asesora: lista de documentos con el botón Abrir en cada uno](img/seguimiento-asesor-documentos.png)
+
+**Cómo se reparte el trabajo con los documentos.** Primero la coordinación sube el archivo que entregó el alumno. Después el asesor lo abre (con **Abrir archivo** o con **Abrir** en la lista de documentos) y captura la calificación. El asesor no sube ni aprueba documentos.
+
 ### Estudiantes
 
 ![Lista de estudiantes con filtros por carrera](img/estudiantes.png)
 
-Lista de los alumnos registrados. Filtra por carrera, o escribe en **Filtrar esta lista**. Cada fila muestra matrícula, carrera, correo, teléfono y una etiqueta **Con residencia** o **Sin residencia**.
+Lista de los alumnos registrados. Filtra por carrera, o escribe en **Filtrar esta lista**. Cada fila muestra número de control, carrera, correo, teléfono y una etiqueta **Con residencia** o **Sin residencia**.
 
-- **Registrar estudiante** abre un panel que entra por la derecha (matrícula, nombre completo, carrera, correo y teléfono).
-- **Editar** corrige sus datos. La matrícula no se puede cambiar.
+- **Registrar estudiante** abre un panel que entra por la derecha (número de control, nombre completo, carrera, correo y teléfono).
+- **Editar** corrige sus datos. El número de control no se puede cambiar.
 - **Ver expediente** te lleva a su seguimiento.
 
 ### Banco de proyectos
@@ -117,7 +123,9 @@ Propuestas de las empresas (formato F31) y proyectos en curso. Usa **Propuestas 
 
 ![Asesores internos y externos con su carga de residentes](img/asesores.png)
 
-Docentes del Tecnológico (internos) y asesores de las empresas (externos), con cuántos residentes llevan este periodo y si tienen cuenta para calificar. Filtra por **Todos**, **Internos** o **Externos**. **Registrar asesor** y **Editar** piden nombre, tipo, número de empleado (solo internos), departamento o empresa, correo y teléfono. El administrador también puede ligar la cuenta con la que el asesor califica.
+Docentes del Tecnológico (internos) y asesores de las empresas (externos), con cuántos residentes llevan este periodo y si tienen cuenta para calificar. Filtra por **Todos**, **Internos** o **Externos**. **Registrar asesor** y **Editar** piden nombre, tipo, departamento o empresa, correo y teléfono. El administrador también puede ligar la cuenta con la que el asesor califica.
+
+![Panel lateral para registrar un asesor](img/formulario-asesor.png)
 
 ### Fechas
 
@@ -168,7 +176,7 @@ Solo el administrador. Lista quién puede entrar, con su rol y si está activo.
 ### Registrar un estudiante y asignarle proyecto
 
 1. Ve a **Estudiantes** y pulsa **Registrar estudiante**.
-2. Llena matrícula, nombre completo y carrera (correo y teléfono son opcionales). Pulsa **Registrar**.
+2. Llena número de control, nombre completo y carrera (correo y teléfono son opcionales). Pulsa **Registrar**.
 3. Ve a **Banco de proyectos** y busca la propuesta en **Propuestas libres**. Si no existe, pulsa **Registrar proyecto**.
 4. Pulsa **Asignar residente**, elige al estudiante y sus asesores, y pulsa **Asignar**.
 5. Revisa en **Seguimiento** que ya aparezca su expediente.
@@ -178,8 +186,8 @@ Si el alumno no aparece en la lista, revisa que su carrera sea la que pide el pr
 ### Capturar una calificación (asesor)
 
 1. Entra con tu cuenta de asesor y abre **Seguimiento**.
-2. Elige al residente. Si la evaluación cierra en 7 días o menos, **Tu siguiente paso** dice "Captura la 3ª evaluación de…".
-3. Pulsa **Capturar calificación**.
+2. Elige al residente. **Tu siguiente paso** dice "Revisa el <formato> que subió la coordinación y captura la evaluación" (la coordinación ya subió el archivo).
+3. Pulsa **Abrir archivo** para revisar el documento y luego **Capturar calificación**.
 4. Escribe la calificación de 0 a 100 y, si quieres, las observaciones.
 5. Pulsa **Guardar calificación**. Verás "Calificación guardada."
 
