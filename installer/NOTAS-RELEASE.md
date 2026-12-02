@@ -11,6 +11,13 @@ Prototipo del sistema de seguimiento de Residencias Profesionales del Instituto 
 - Los 19 requerimientos funcionales: usuarios y roles, alumnos, proyectos y Banco de Proyectos, asesores, fechas y etapas, carga de documentos con SHA-256, versiones, estados e historial, evaluaciones, búsqueda global, reportes con exportación a CSV, y las pantallas de Inicio y Seguimiento.
 - `sr_base` para instalar, migrar, respaldar y restaurar la base (ver `docs/manual-tecnico.md`).
 
+## Cambios en 1.0.1
+
+- El asesor ve y abre los documentos que sube la coordinación: botón **Abrir** en cada documento y en cada versión del historial, y "Tu siguiente paso" le indica revisar el archivo y capturar la evaluación.
+- Asesores: se quitó el campo "Número de empleado".
+- Se usa "Número de control" en lugar de "Matrícula" en todas las pantallas.
+- La ventana se ve bien maximizada y en pantallas de 768 px de alto; si el menú lateral no cabe, se desplaza.
+
 ## Documentación
 
 - Manual de usuario: `docs/manual-usuario.md` (también en PDF).
