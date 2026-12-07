@@ -77,9 +77,17 @@ void PantallaEstudiantes::editar(const sr::Alumno& a, bool nuevo) {
     Formulario f(nuevo ? "Registrar estudiante" : "Editar estudiante",
                  nuevo ? "Después podrás asignarle un proyecto desde el Banco de proyectos." : QString(), campos,
                  nuevo ? "Registrar" : "Guardar cambios",
-                 [this](const Formulario::Valores& v) -> QString {
+                 [this, nuevo](const Formulario::Valores& v) -> QString {
                      sr::Alumno x;
                      x.matricula = conv::s(v["matricula"]);
+                     // guardar() da de alta o cambia según exista el número de control: al
+                     // registrar uno que ya existe se reemplazarían los datos del otro estudiante.
+                     if (nuevo) {
+                         auto ya = ctx_->backend->alumnos->obtener(ctx_->sesion, x.matricula);
+                         if (ya.ok)
+                             return "Ya está registrado el número de control " + conv::q(ya.valor.matricula) + " (" +
+                                    conv::q(ya.valor.nombre) + "). Búscalo en la lista y usa Editar para cambiar sus datos.";
+                     }
                      x.nombre = conv::s(v["nombre"]);
                      x.carrera = conv::s(v["carrera"]);
                      x.correo = conv::s(v["correo"]);
