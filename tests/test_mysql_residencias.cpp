@@ -1,4 +1,5 @@
 // MySqlResidencias contra la base sr_test (RF-05 a RF-07).
+#include "escenario_proyecto_compartido.h"
 #include "mysql_prueba.h"
 
 using namespace sr;
@@ -187,4 +188,8 @@ TEST_F(MySqlPrueba, FechaLigadaAFormatoYEvaluacion) {  // contrato v2
     f.tipoDocumentoId = 0;
     f.numeroEvaluacion = 4;
     EXPECT_EQ(b->residencias->guardarFecha(a, f).codigo, codigo::kDatosInvalidos);
+}
+
+TEST_F(MySqlPrueba, ProyectoAsignadoADosAlumnasDejaDeEstarLibreYEllasLoVen) {
+    prueba::probarProyectoCompartido(*b, admin());
 }

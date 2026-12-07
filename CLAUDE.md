@@ -62,6 +62,11 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 ## Backend simulado (`modo=mock`)
 - `sr::crearBackend(Config{})` regresa los 11 servicios en memoria con datos de ejemplo; se pierden al cerrar.
 - `sr::cargarConfig(ruta)` lee `config.ini` (ver `config.ejemplo.ini`); lo que falte se queda por omisión.
+- Banco de proyectos: `enBanco` = propuesta libre. Al guardar una residencia, su proyecto sale del
+  banco (`enBanco = false`, "En curso"); un proyecto puede tener varios residentes y los demás se le
+  agregan desde "Todos los proyectos". La migración 003 arregla los proyectos asignados antes de v1.0.2.
+- Cuentas de alumno: el nombre de usuario es su número de control y debe existir en Estudiantes
+  (`usuarios->guardar` lo exige), porque su residencia se encuentra con `Sesion::usuario == matricula`.
 - Usuarios de prueba (uno por rol): `admin`/`admin2026`, `coordinacion`/`coord2026`,
   `lgarza`/`asesor2026` (asesor interno), `rsalinas`/`asesor2026` (asesor externo),
   `21580123`/`alumno2026` (alumno). `jperez` está desactivado.

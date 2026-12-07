@@ -80,9 +80,12 @@ TEST_F(MySqlPrueba, BancoDeProyectosYBusqueda) {
 
 TEST_F(MySqlPrueba, ProyectosSoloCoordinacionLosEdita) {
     Sesion a = admin();
+    // La cuenta de un alumno usa su número de control.
     ASSERT_TRUE(
-        b->usuarios->guardar(a, {0, "alumno", "Alumno", Rol::Alumno, true}, "alumno2026").ok);
-    Sesion al = entrar("alumno", "alumno2026");
+        b->alumnos->guardar(a, {"21589999", "Pedro Ruiz", "Ingeniería Industrial", "", ""}).ok);
+    ASSERT_TRUE(
+        b->usuarios->guardar(a, {0, "21589999", "Pedro Ruiz", Rol::Alumno, true}, "alumno2026").ok);
+    Sesion al = entrar("21589999", "alumno2026");
     EXPECT_TRUE(b->proyectos->buscar(al, {}, true).ok) << "el alumno consulta el Banco";
     EXPECT_EQ(b->proyectos->guardar(al, proyecto("X-1", "X", false)).codigo, codigo::kNoAutorizado);
 }

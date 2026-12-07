@@ -90,12 +90,14 @@ Result<int64_t> MockResidencias::guardar(const Sesion& s, const Residencia& entr
         if (r.etapaActual.empty()) r.etapaActual = "Asignación";
         r.id = d_->nuevoId();
         d_->residencias.push_back(r);
+        d_->proyecto(r.proyectoId)->enBanco = false;  // con residente ya no es propuesta libre
         return Result<int64_t>::exito(r.id);
     }
     Residencia* actual = d_->residencia(r.id);
     if (!actual) return noEncontrado<int64_t>("No se encontró la residencia.");
     if (r.etapaActual.empty()) r.etapaActual = actual->etapaActual;
     *actual = r;
+    d_->proyecto(r.proyectoId)->enBanco = false;
     return Result<int64_t>::exito(r.id);
 }
 

@@ -139,6 +139,15 @@ Result<int64_t> MySqlResidencias::guardar(const Sesion& s, const Residencia& ent
                                           "El estudiante ya tiene una residencia en ese periodo.");
         }
 
+        // Un proyecto con residente ya no es una propuesta libre del banco (puede tener más de
+        // un residente: se le siguen asignando desde "Todos los proyectos").
+        Transaccion tx(*c_);
+        auto sacarDelBanco = [&] {
+            auto pb = c_->preparar("UPDATE proyecto SET en_banco = 0 WHERE id = ?");
+            pb->setInt64(1, r.proyectoId);
+            pb->executeUpdate();
+        };
+
         if (r.id == 0) {
             auto ps = c_->preparar(
                 "INSERT INTO residencia (matricula, proyecto_id, asesor_interno_id, "
@@ -150,7 +159,10 @@ Result<int64_t> MySqlResidencias::guardar(const Sesion& s, const Residencia& ent
             ps->setString(5, r.periodo);
             ps->setString(6, r.etapaActual.empty() ? "Asignación" : r.etapaActual);
             ps->executeUpdate();
-            return Result<int64_t>::exito(c_->ultimoId());
+            const int64_t nuevo = c_->ultimoId();
+            sacarDelBanco();
+            tx.confirmar();
+            return Result<int64_t>::exito(nuevo);
         }
 
         if (!existe(*c_, "SELECT 1 FROM residencia WHERE id = ?", r.id)) {
@@ -170,6 +182,8 @@ Result<int64_t> MySqlResidencias::guardar(const Sesion& s, const Residencia& ent
         ps->setString(7, r.etapaActual);
         ps->setInt64(8, r.id);
         ps->executeUpdate();
+        sacarDelBanco();
+        tx.confirmar();
         return Result<int64_t>::exito(r.id);
     });
 }

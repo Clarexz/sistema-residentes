@@ -78,6 +78,12 @@ Result<int64_t> MockUsuarios::guardar(const Sesion& s, const Usuario& entrada,
     u.usuario = recortar(u.usuario);
     u.nombre = recortar(u.nombre);
     if (auto m = validarUsuario(u); !m.empty()) return datosInvalidos<int64_t>(m);
+    // Su residencia se encuentra por matrícula (Sesion::usuario == Residencia::matricula).
+    if (u.rol == Rol::Alumno && !d_->alumno(u.usuario)) {
+        return datosInvalidos<int64_t>(
+            "La cuenta de un alumno usa su número de control como nombre de usuario, y el "
+                "estudiante debe estar registrado en Estudiantes.");
+    }
     for (const auto& otro : d_->usuarios) {
         if (otro.datos.usuario == u.usuario && otro.datos.id != u.id) {
             return Result<int64_t>::error(codigo::kDuplicado, "Ese nombre de usuario ya existe.");

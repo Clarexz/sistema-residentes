@@ -66,9 +66,12 @@ TEST_F(MySqlPrueba, AsesoresBuscarPorNombreYEmpresa) {
 
 TEST_F(MySqlPrueba, AsesoresSoloCoordinacionLosEdita) {
     Sesion a = admin();
+    // La cuenta de un alumno usa su número de control.
     ASSERT_TRUE(
-        b->usuarios->guardar(a, {0, "alumno", "Alumno", Rol::Alumno, true}, "alumno2026").ok);
-    Sesion al = entrar("alumno", "alumno2026");
+        b->alumnos->guardar(a, {"21589999", "Pedro Ruiz", "Ingeniería Industrial", "", ""}).ok);
+    ASSERT_TRUE(
+        b->usuarios->guardar(a, {0, "21589999", "Pedro Ruiz", Rol::Alumno, true}, "alumno2026").ok);
+    Sesion al = entrar("21589999", "alumno2026");
     EXPECT_EQ(b->asesores->buscar(al, {}).codigo, codigo::kNoAutorizado);
     EXPECT_EQ(b->asesores->guardar(al, interno("1", "X")).codigo, codigo::kNoAutorizado);
 }

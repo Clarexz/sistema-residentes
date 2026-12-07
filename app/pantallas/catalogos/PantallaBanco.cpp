@@ -10,7 +10,7 @@
 
 PantallaBanco::PantallaBanco(Contexto* ctx, QWidget* padre)
     : PantallaCatalogo(ctx, "Banco de proyectos",
-                       "Propuestas de empresas (F31) y proyectos en curso. Asigna un residente a las propuestas libres.", padre) {
+                       "Propuestas de empresas (F31) y proyectos en curso. Al asignar un residente, la propuesta deja de estar libre.", padre) {
     agregarPildoras({{"Propuestas libres", "banco"}, {"Todos los proyectos", "todos"}});
     if (ctx_->puede(sr::Accion::EditarProyectos)) {
         auto* b = ui::boton("Registrar proyecto", "prim");
@@ -48,8 +48,10 @@ void PantallaBanco::llenar() {
             connect(b, &QPushButton::clicked, this, [this, copia] { editar(copia, false); });
             acc << b;
         }
-        if (p.enBanco && ctx_->puede(sr::Accion::AsignarAsesores)) {
-            auto* b = ui::boton("Asignar residente", "prim");
+        // Un proyecto puede tener más de un residente: al asignar el primero deja de estar libre
+        // y desde "Todos los proyectos" se le agregan los demás.
+        if (ctx_->puede(sr::Accion::AsignarAsesores)) {
+            auto* b = ui::boton(p.enBanco ? "Asignar residente" : "Agregar residente", p.enBanco ? "prim" : "sec");
             const sr::Proyecto copia = p;
             connect(b, &QPushButton::clicked, this, [this, copia] { asignar(copia); });
             acc << b;
