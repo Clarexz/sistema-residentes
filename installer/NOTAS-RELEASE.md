@@ -11,6 +11,14 @@ Prototipo del sistema de seguimiento de Residencias Profesionales del Instituto 
 - Los 19 requerimientos funcionales: usuarios y roles, alumnos, proyectos y Banco de Proyectos, asesores, fechas y etapas, carga de documentos con SHA-256, versiones, estados e historial, evaluaciones, búsqueda global, reportes con exportación a CSV, y las pantallas de Inicio y Seguimiento.
 - `sr_base` para instalar, migrar, respaldar y restaurar la base (ver `docs/manual-tecnico.md`).
 
+## Cambios en 1.0.3
+
+- **Banco de proyectos**: al registrar o editar un proyecto ya se puede elegir su asesor externo (de la empresa), además del interno. La lista muestra los dos, y "Asignar residente" los propone para la residencia. Los proyectos que ya tenían residente toman el asesor externo de su residencia al actualizar.
+- **Reporte de proyectos**: columnas "Asesor interno" y "Asesor externo".
+- **Base de datos al día**: si a la base le falta alguna actualización, la app lo dice al abrir y explica cómo correr `sr_base migrar`, en vez de fallar después con "Algún dato no es válido".
+
+**Al actualizar desde 1.0.2**: corre el instalador nuevo encima; aplica la migración 005 (`sr_base migrar`) sin borrar datos.
+
 ## Cambios en 1.0.2
 
 Correcciones del reporte del cliente y del QA de punta a punta (ver `docs/plan-de-qa.md`):
