@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 
 add_executable(sr_tests
     test_comun.cpp
+    test_escenarios.cpp
     test_contrato.cpp
     test_mock.cpp
     test_permisos.cpp
@@ -22,6 +23,7 @@ if(SR_CON_MYSQL)
         test_mysql_busqueda.cpp
         test_mysql_demostracion.cpp
         test_mysql_documentos.cpp
+        test_mysql_escenarios.cpp
         test_mysql_evaluaciones.cpp
         test_mysql_instalacion.cpp
         test_mysql_panel.cpp

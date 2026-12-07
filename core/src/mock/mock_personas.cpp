@@ -146,7 +146,9 @@ Result<Pagina<Alumno>> MockAlumnos::buscar(const Sesion& s, const Filtro& filtro
 }
 
 Result<Alumno> MockAlumnos::obtener(const Sesion& s, const std::string& matricula) {
-    if (!permitido(s.rol, Accion::VerAlumnos)) return sinPermiso<Alumno>();
+    // El alumno ve sus propios datos aunque no vea el catálogo de estudiantes.
+    const bool propio = s.rol == Rol::Alumno && recortar(matricula) == s.usuario;
+    if (!permitido(s.rol, Accion::VerAlumnos) && !propio) return sinPermiso<Alumno>();
     Alumno* a = d_->alumno(recortar(matricula));
     if (!a) return noEncontrado<Alumno>("No existe un estudiante con ese número de control.");
     return Result<Alumno>::exito(*a);
@@ -186,7 +188,13 @@ Result<Pagina<Asesor>> MockAsesores::buscar(const Sesion& s, const Filtro& filtr
 }
 
 Result<Asesor> MockAsesores::obtener(const Sesion& s, int64_t asesorId) {
-    if (!permitido(s.rol, Accion::VerAsesores)) return sinPermiso<Asesor>();
+    // El alumno ve a los asesores de su residencia, no el catálogo completo.
+    const bool suyo = s.rol == Rol::Alumno &&
+                      std::any_of(d_->residencias.begin(), d_->residencias.end(), [&](const Residencia& r) {
+                          return r.matricula == s.usuario &&
+                                 (r.asesorInternoId == asesorId || r.asesorExternoId == asesorId);
+                      });
+    if (!permitido(s.rol, Accion::VerAsesores) && !suyo) return sinPermiso<Asesor>();
     Asesor* a = d_->asesor(asesorId);
     if (!a) return noEncontrado<Asesor>("No se encontró el asesor.");
     return Result<Asesor>::exito(*a);

@@ -31,6 +31,33 @@ EntregaDocumento* ultimaVersion(DatosMock& d, int64_t residenciaId, int64_t tipo
     return r;
 }
 
+// La residencia si existe y la sesión la puede ver (RF-18, RNF-10): un alumno solo la suya y un
+// asesor solo las que tiene asignadas. Si no, nullptr y `error` lleno.
+template <class T>
+Residencia* residenciaVisible(DatosMock& d, const Sesion& s, int64_t id, Result<T>& error) {
+    Residencia* r = d.residencia(id);
+    if (!r) {
+        error = noEncontrado<T>("No se encontró la residencia.");
+        return nullptr;
+    }
+    if (!puedeVerResidencia(s, *r)) {
+        error = sinPermiso<T>();
+        return nullptr;
+    }
+    return r;
+}
+
+// Igual, para una entrega: se puede ver si se ve su residencia.
+template <class T>
+EntregaDocumento* entregaVisible(DatosMock& d, const Sesion& s, int64_t id, Result<T>& error) {
+    EntregaDocumento* e = d.entrega(id);
+    if (!e) {
+        error = noEncontrado<T>("No se encontró la entrega.");
+        return nullptr;
+    }
+    return residenciaVisible(d, s, e->residenciaId, error) ? e : nullptr;
+}
+
 }  // namespace
 
 // --- RF-05, RF-07 ----------------------------------------------------------
@@ -45,15 +72,16 @@ Result<std::vector<Residencia>> MockResidencias::porAlumno(const Sesion& s,
     }
     std::vector<Residencia> r;
     for (const auto& res : d_->residencias) {
-        if (res.matricula == m) r.push_back(res);
+        if (res.matricula == m && puedeVerResidencia(s, res)) r.push_back(res);
     }
     return Result<std::vector<Residencia>>::exito(std::move(r));
 }
 
 Result<Residencia> MockResidencias::obtener(const Sesion& s, int64_t residenciaId) {
     if (!puedeVerResidencias(s.rol)) return sinPermiso<Residencia>();
-    Residencia* r = d_->residencia(residenciaId);
-    if (!r) return noEncontrado<Residencia>("No se encontró la residencia.");
+    Result<Residencia> error;
+    Residencia* r = residenciaVisible(*d_, s, residenciaId, error);
+    if (!r) return error;
     return Result<Residencia>::exito(*r);
 }
 
@@ -203,8 +231,9 @@ Result<std::vector<FechaActividad>> MockResidencias::fechas(const Sesion& s, int
     if (s.usuarioId == 0) return sinPermiso<std::vector<FechaActividad>>();
     std::string p = recortar(periodo);
     if (residenciaId != 0) {
-        Residencia* r = d_->residencia(residenciaId);
-        if (!r) return noEncontrado<std::vector<FechaActividad>>("No se encontró la residencia.");
+        Result<std::vector<FechaActividad>> error;
+        Residencia* r = residenciaVisible(*d_, s, residenciaId, error);
+        if (!r) return error;
         if (p.empty()) p = r->periodo;
     }
     // Fechas generales del periodo y, si se pidió una residencia, también las suyas.
@@ -255,8 +284,8 @@ Result<EntregaDocumento> MockDocumentos::subir(const Sesion& s, int64_t residenc
                                                int64_t tipoDocumentoId,
                                                const std::string& rutaArchivoOrigen) {
     if (!permitido(s.rol, Accion::SubirDocumentos)) return sinPermiso<EntregaDocumento>();
-    if (!d_->residencia(residenciaId))
-        return noEncontrado<EntregaDocumento>("No se encontró la residencia.");
+    if (Result<EntregaDocumento> error; !residenciaVisible(*d_, s, residenciaId, error))
+        return error;
     if (!d_->tipo(tipoDocumentoId))
         return noEncontrado<EntregaDocumento>("No se encontró el formato.");
 
@@ -303,9 +332,8 @@ Result<std::vector<EntregaDocumento>> MockDocumentos::entregas(const Sesion& s,
                                                                int64_t residenciaId) {
     if (!permitido(s.rol, Accion::VerDocumentos))
         return sinPermiso<std::vector<EntregaDocumento>>();
-    if (!d_->residencia(residenciaId)) {
-        return noEncontrado<std::vector<EntregaDocumento>>("No se encontró la residencia.");
-    }
+    if (Result<std::vector<EntregaDocumento>> error; !residenciaVisible(*d_, s, residenciaId, error))
+        return error;
     std::vector<EntregaDocumento> r;
     for (const auto& t : d_->tiposDocumento) {
         if (EntregaDocumento* e = ultimaVersion(*d_, residenciaId, t.id)) r.push_back(*e);
@@ -316,9 +344,8 @@ Result<std::vector<EntregaDocumento>> MockDocumentos::entregas(const Sesion& s,
 Result<std::vector<TipoDocumento>> MockDocumentos::pendientes(const Sesion& s,
                                                               int64_t residenciaId) {
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::vector<TipoDocumento>>();
-    if (!d_->residencia(residenciaId)) {
-        return noEncontrado<std::vector<TipoDocumento>>("No se encontró la residencia.");
-    }
+    if (Result<std::vector<TipoDocumento>> error; !residenciaVisible(*d_, s, residenciaId, error))
+        return error;
     std::vector<TipoDocumento> r;
     for (const auto& t : d_->tiposDocumento) {
         if (t.obligatorio && !ultimaVersion(*d_, residenciaId, t.id)) r.push_back(t);
@@ -329,8 +356,9 @@ Result<std::vector<TipoDocumento>> MockDocumentos::pendientes(const Sesion& s,
 Result<Vacio> MockDocumentos::cambiarEstado(const Sesion& s, int64_t entregaId, EstadoDoc nuevo,
                                             const std::string& observaciones) {
     if (!permitido(s.rol, Accion::RevisarDocumentos)) return sinPermiso<Vacio>();
-    EntregaDocumento* e = d_->entrega(entregaId);
-    if (!e) return noEncontrado<Vacio>("No se encontró la entrega.");
+    Result<Vacio> error;
+    EntregaDocumento* e = entregaVisible(*d_, s, entregaId, error);
+    if (!e) return error;
     if (ultimaVersion(*d_, e->residenciaId, e->tipoDocumentoId) != e) {
         return datosInvalidos<Vacio>("Solo se puede cambiar el estado de la versión más reciente.");
     }
@@ -348,6 +376,8 @@ Result<std::vector<EntregaDocumento>> MockDocumentos::versiones(const Sesion& s,
                                                                 int64_t tipoDocumentoId) {
     if (!permitido(s.rol, Accion::VerDocumentos))
         return sinPermiso<std::vector<EntregaDocumento>>();
+    if (Result<std::vector<EntregaDocumento>> error; !residenciaVisible(*d_, s, residenciaId, error))
+        return error;
     std::vector<EntregaDocumento> r;
     for (const auto& e : d_->entregas) {
         if (e.residenciaId == residenciaId && e.tipoDocumentoId == tipoDocumentoId) r.push_back(e);
@@ -360,8 +390,8 @@ Result<std::vector<EntregaDocumento>> MockDocumentos::versiones(const Sesion& s,
 
 Result<std::vector<CambioEstado>> MockDocumentos::historial(const Sesion& s, int64_t entregaId) {
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::vector<CambioEstado>>();
-    if (!d_->entrega(entregaId))
-        return noEncontrado<std::vector<CambioEstado>>("No se encontró la entrega.");
+    if (Result<std::vector<CambioEstado>> error; !entregaVisible(*d_, s, entregaId, error))
+        return error;
     std::vector<CambioEstado> r;
     for (const auto& c : d_->cambios) {
         if (c.entregaId == entregaId) r.push_back(c);
@@ -371,7 +401,7 @@ Result<std::vector<CambioEstado>> MockDocumentos::historial(const Sesion& s, int
 
 Result<std::string> MockDocumentos::rutaArchivo(const Sesion& s, int64_t entregaId) {
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::string>();
-    if (!d_->entrega(entregaId)) return noEncontrado<std::string>("No se encontró la entrega.");
+    if (Result<std::string> error; !entregaVisible(*d_, s, entregaId, error)) return error;
     const std::string& ruta = d_->rutaDeEntrega[entregaId];
     if (ruta.empty()) {
         return Result<std::string>::error(
@@ -385,9 +415,8 @@ Result<std::string> MockDocumentos::rutaArchivo(const Sesion& s, int64_t entrega
 Result<std::vector<Evaluacion>> MockEvaluaciones::porResidencia(const Sesion& s,
                                                                 int64_t residenciaId) {
     if (!permitido(s.rol, Accion::VerEvaluaciones)) return sinPermiso<std::vector<Evaluacion>>();
-    if (!d_->residencia(residenciaId)) {
-        return noEncontrado<std::vector<Evaluacion>>("No se encontró la residencia.");
-    }
+    if (Result<std::vector<Evaluacion>> error; !residenciaVisible(*d_, s, residenciaId, error))
+        return error;
     std::vector<Evaluacion> r;
     for (const auto& e : d_->evaluaciones) {
         if (e.residenciaId == residenciaId) r.push_back(e);

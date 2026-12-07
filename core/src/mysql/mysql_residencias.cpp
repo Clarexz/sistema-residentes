@@ -5,6 +5,7 @@
 
 #include "comun/texto.h"
 #include "comun/validacion.h"
+#include "mysql/acceso.h"
 #include "mysql/servicios_mysql.h"
 
 namespace sr::mysql {
@@ -81,7 +82,10 @@ Result<std::vector<Residencia>> MySqlResidencias::porAlumno(const Sesion& s,
         ps->setString(1, m);
         std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
         std::vector<Residencia> r;
-        while (rs->next()) r.push_back(leerResidencia(*rs));
+        while (rs->next()) {
+            Residencia x = leerResidencia(*rs);
+            if (puedeVerResidencia(s, x)) r.push_back(std::move(x));
+        }
         return R::exito(std::move(r));
     });
 }
@@ -94,7 +98,9 @@ Result<Residencia> MySqlResidencias::obtener(const Sesion& s, int64_t residencia
         ps->setInt64(1, residenciaId);
         std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
         if (!rs->next()) return noEncontrado<Residencia>("No se encontró la residencia.");
-        return Result<Residencia>::exito(leerResidencia(*rs));
+        Residencia r = leerResidencia(*rs);
+        if (!puedeVerResidencia(s, r)) return sinPermiso<Residencia>();
+        return Result<Residencia>::exito(std::move(r));
     });
 }
 
@@ -212,6 +218,8 @@ Result<std::vector<FechaActividad>> MySqlResidencias::fechas(const Sesion& s, in
     std::string p = recortar(periodo);
     return protegido<std::vector<FechaActividad>>([&]() -> R {
         if (residenciaId != 0) {
+            if (auto e = sinAccesoAResidencia<std::vector<FechaActividad>>(*c_, s, residenciaId))
+                return *e;
             auto periodoResidencia = periodoDe(*c_, residenciaId);
             if (!periodoResidencia) {
                 return noEncontrado<std::vector<FechaActividad>>("No se encontró la residencia.");

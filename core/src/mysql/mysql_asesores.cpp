@@ -54,8 +54,20 @@ Result<Pagina<Asesor>> MySqlAsesores::buscar(const Sesion& s, const Filtro& filt
 }
 
 Result<Asesor> MySqlAsesores::obtener(const Sesion& s, int64_t asesorId) {
-    if (!permitido(s.rol, Accion::VerAsesores)) return sinPermiso<Asesor>();
+    // El alumno ve a los asesores de su residencia, no el catálogo completo.
+    const bool alumno = s.rol == Rol::Alumno;
+    if (!permitido(s.rol, Accion::VerAsesores) && !alumno) return sinPermiso<Asesor>();
     return protegido<Asesor>([&]() -> Result<Asesor> {
+        if (alumno) {
+            auto suyo = c_->preparar(
+                "SELECT 1 FROM residencia WHERE matricula = ? AND "
+                "(asesor_interno_id = ? OR asesor_externo_id = ?)");
+            suyo->setString(1, s.usuario);
+            suyo->setInt64(2, asesorId);
+            suyo->setInt64(3, asesorId);
+            std::unique_ptr<sql::ResultSet> rs(suyo->executeQuery());
+            if (!rs->next()) return sinPermiso<Asesor>();
+        }
         auto ps = c_->preparar(std::string("SELECT ") + kColumnas + " FROM asesor WHERE id = ?");
         ps->setInt64(1, asesorId);
         std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
