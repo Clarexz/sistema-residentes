@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "escenario_proyecto_compartido.h"
 #include "sr/api.h"
 
 using namespace sr;
@@ -332,4 +333,8 @@ TEST_F(MockTest, FechaLigadaAFormatoInexistenteNoSeGuarda) {
     EXPECT_EQ(b->residencias->guardarFecha(coordinacion(), f).codigo, codigo::kDatosInvalidos);
     f.numeroEvaluacion = 1;
     EXPECT_TRUE(b->residencias->guardarFecha(coordinacion(), f).ok);
+}
+
+TEST_F(MockTest, ProyectoAsignadoADosAlumnasDejaDeEstarLibreYEllasLoVen) {
+    prueba::probarProyectoCompartido(*b, admin());
 }

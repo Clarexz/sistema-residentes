@@ -56,9 +56,12 @@ TEST_F(MySqlPrueba, BusquedaRespetaPermisosYLargoMinimo) {
     Sesion a = admin();
     ASSERT_TRUE(
         b->alumnos->guardar(a, {"21580123", "Ana Garza", "Ingeniería Industrial", "", ""}).ok);
+    // La cuenta de un alumno usa su número de control.
     ASSERT_TRUE(
-        b->usuarios->guardar(a, {0, "alumno", "Alumno", Rol::Alumno, true}, "alumno2026").ok);
-    Sesion al = entrar("alumno", "alumno2026");
+        b->alumnos->guardar(a, {"21589999", "Pedro Ruiz", "Ingeniería Industrial", "", ""}).ok);
+    ASSERT_TRUE(
+        b->usuarios->guardar(a, {0, "21589999", "Pedro Ruiz", Rol::Alumno, true}, "alumno2026").ok);
+    Sesion al = entrar("21589999", "alumno2026");
     auto r = b->busqueda->buscar(al, "garza");
     ASSERT_TRUE(r.ok);
     EXPECT_EQ(cuantos(r.valor, T::Alumno), 0) << "el alumno no ve otros alumnos";

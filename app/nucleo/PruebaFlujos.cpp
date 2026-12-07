@@ -695,6 +695,12 @@ void pruebaFormularios(const std::function<std::shared_ptr<sr::Backend>()>& nuev
         comprobar("proyecto asignar: se asigna un residente desde el panel", asignado);
         auto res = be->residencias->porAlumno(s, "21589999");
         comprobar("proyecto asignar: la residencia existe en el sistema", res.ok && !res.valor.empty());
+        bool salioDelBanco = false;
+        if (res.ok && !res.valor.empty()) {
+            auto pr = be->proyectos->obtener(s, res.valor.back().proyectoId);
+            salioDelBanco = pr.ok && !pr.valor.enBanco && !hayTexto(v.get(), conv::q(pr.valor.titulo));
+        }
+        comprobar("proyecto asignar: el proyecto deja de salir en Propuestas libres", salioDelBanco);
     }
 
     // Fechas

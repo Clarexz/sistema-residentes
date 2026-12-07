@@ -67,7 +67,7 @@ void PantallaUsuarios::llenar() {
 
 void PantallaUsuarios::editar(const sr::Usuario& u, bool nuevo) {
     QList<Campo> campos = {
-        {"usuario", "Nombre de usuario", Campo::Tipo::Texto, conv::q(u.usuario), true, "Con el que inicia sesión", {}, !nuevo},
+        {"usuario", "Nombre de usuario", Campo::Tipo::Texto, conv::q(u.usuario), true, "Alumnos: su número de control", {}, !nuevo},
         {"nombre", "Nombre completo", Campo::Tipo::Texto, conv::q(u.nombre), true},
         {"rol", "Rol", Campo::Tipo::Opciones, QString::number(static_cast<int>(u.rol)), true, {}, kRoles},
     };

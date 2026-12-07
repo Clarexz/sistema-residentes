@@ -191,6 +191,17 @@ Result<int64_t> MySqlUsuarios::guardar(const Sesion& s, const Usuario& entrada,
         if (rd->next()) {
             return Result<int64_t>::error(codigo::kDuplicado, "Ese nombre de usuario ya existe.");
         }
+        // Su residencia se encuentra por matrícula (Sesion::usuario == Residencia::matricula).
+        if (u.rol == Rol::Alumno) {
+            auto al = c_->preparar("SELECT 1 FROM alumno WHERE matricula = ?");
+            al->setString(1, u.usuario);
+            std::unique_ptr<sql::ResultSet> ra(al->executeQuery());
+            if (!ra->next()) {
+                return datosInvalidos<int64_t>(
+                    "La cuenta de un alumno usa su número de control como nombre de usuario, y el "
+                    "estudiante debe estar registrado en Estudiantes.");
+            }
+        }
 
         if (u.id == 0) {
             if (auto m = validarContrasena(contrasenaInicial); !m.empty()) {
