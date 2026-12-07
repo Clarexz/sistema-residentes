@@ -11,6 +11,7 @@
 #include "comun/sha256.h"
 #include "comun/texto.h"
 #include "comun/validacion.h"
+#include "mysql/acceso.h"
 #include "mysql/servicios_mysql.h"
 
 namespace sr::mysql {
@@ -136,6 +137,7 @@ Result<EntregaDocumento> MySqlDocumentos::subir(const Sesion& s, int64_t residen
     }
 
     return protegido<EntregaDocumento>([&]() -> Result<EntregaDocumento> {
+        if (auto e = sinAccesoAResidencia<EntregaDocumento>(*c_, s, residenciaId)) return *e;
         auto res = c_->preparar("SELECT matricula FROM residencia WHERE id = ?");
         res->setInt64(1, residenciaId);
         std::unique_ptr<sql::ResultSet> rr(res->executeQuery());
@@ -251,9 +253,8 @@ Result<std::vector<EntregaDocumento>> MySqlDocumentos::entregas(const Sesion& s,
     if (!permitido(s.rol, Accion::VerDocumentos))
         return sinPermiso<std::vector<EntregaDocumento>>();
     return protegido<std::vector<EntregaDocumento>>([&]() -> R {
-        if (!existe(*c_, "SELECT 1 FROM residencia WHERE id = ?", residenciaId)) {
-            return noEncontrado<std::vector<EntregaDocumento>>("No se encontró la residencia.");
-        }
+        if (auto e = sinAccesoAResidencia<std::vector<EntregaDocumento>>(*c_, s, residenciaId))
+            return *e;
         // Última versión de cada formato, en el orden del catálogo.
         auto ps = c_->preparar(
             std::string("SELECT ") + kColumnasEntrega +
@@ -274,9 +275,8 @@ Result<std::vector<TipoDocumento>> MySqlDocumentos::pendientes(const Sesion& s,
     using R = Result<std::vector<TipoDocumento>>;
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::vector<TipoDocumento>>();
     return protegido<std::vector<TipoDocumento>>([&]() -> R {
-        if (!existe(*c_, "SELECT 1 FROM residencia WHERE id = ?", residenciaId)) {
-            return noEncontrado<std::vector<TipoDocumento>>("No se encontró la residencia.");
-        }
+        if (auto e = sinAccesoAResidencia<std::vector<TipoDocumento>>(*c_, s, residenciaId))
+            return *e;
         auto ps = c_->preparar(
             "SELECT t.id, t.clave, t.nombre, t.etapa, t.url_openkm, t.obligatorio "
             "FROM tipo_documento t WHERE t.obligatorio = 1 AND NOT EXISTS (SELECT 1 FROM "
@@ -339,6 +339,8 @@ Result<std::vector<EntregaDocumento>> MySqlDocumentos::versiones(const Sesion& s
     if (!permitido(s.rol, Accion::VerDocumentos))
         return sinPermiso<std::vector<EntregaDocumento>>();
     return protegido<std::vector<EntregaDocumento>>([&]() -> R {
+        if (auto e = sinAccesoAResidencia<std::vector<EntregaDocumento>>(*c_, s, residenciaId))
+            return *e;
         auto ps = c_->preparar(std::string("SELECT ") + kColumnasEntrega +
                                " FROM entrega_documento e WHERE e.residencia_id = ? AND "
                                "e.tipo_documento_id = ? ORDER BY e.version DESC");
@@ -355,9 +357,7 @@ Result<std::vector<CambioEstado>> MySqlDocumentos::historial(const Sesion& s, in
     using R = Result<std::vector<CambioEstado>>;
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::vector<CambioEstado>>();
     return protegido<std::vector<CambioEstado>>([&]() -> R {
-        if (!existe(*c_, "SELECT 1 FROM entrega_documento WHERE id = ?", entregaId)) {
-            return noEncontrado<std::vector<CambioEstado>>("No se encontró la entrega.");
-        }
+        if (auto e = sinAccesoAEntrega<std::vector<CambioEstado>>(*c_, s, entregaId)) return *e;
         auto ps = c_->preparar(
             "SELECT id, entrega_id, estado_anterior, estado_nuevo, observaciones, usuario_id, "
             "DATE_FORMAT(fecha, '%Y-%m-%d %H:%i:%s') AS fecha FROM entrega_historial "
@@ -378,6 +378,7 @@ Result<std::vector<CambioEstado>> MySqlDocumentos::historial(const Sesion& s, in
 Result<std::string> MySqlDocumentos::rutaArchivo(const Sesion& s, int64_t entregaId) {
     if (!permitido(s.rol, Accion::VerDocumentos)) return sinPermiso<std::string>();
     return protegido<std::string>([&]() -> Result<std::string> {
+        if (auto e = sinAccesoAEntrega<std::string>(*c_, s, entregaId)) return *e;
         auto ps = c_->preparar("SELECT ruta_archivo, sha256 FROM entrega_documento WHERE id = ?");
         ps->setInt64(1, entregaId);
         std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());

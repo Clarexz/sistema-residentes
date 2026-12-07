@@ -154,11 +154,18 @@ TEST_F(MySqlDocumentosPrueba, SinCarpetaConfiguradaNoSube) {
 }
 
 TEST_F(MySqlDocumentosPrueba, AsesorVePeroNoRevisa) {
-    ASSERT_TRUE(
-        b->usuarios->guardar(a, {0, "asesor", "Asesor", Rol::AsesorInterno, true}, "asesor2026")
-            .ok);
-    Sesion asesor = entrar("asesor", "asesor2026");
+    auto u = b->usuarios->guardar(a, {0, "asesor", "Asesor", Rol::AsesorInterno, true}, "asesor2026");
+    ASSERT_TRUE(u.ok);
     auto e = b->documentos->subir(a, residencia, f37, rutaOrigen()).valor;
+    // Sin ser su asesor no ve los documentos de la residencia (RF-18).
+    Sesion ajeno = entrar("asesor", "asesor2026");
+    EXPECT_EQ(b->documentos->entregas(ajeno, residencia).codigo, codigo::kNoAutorizado);
+    auto as = b->asesores->guardar(a, {0, "9001", "Asesor", TipoAsesor::Interno, "Sistemas", "", "", u.valor});
+    ASSERT_TRUE(as.ok) << as.mensaje;
+    auto r = b->residencias->obtener(a, residencia).valor;
+    r.asesorInternoId = as.valor;
+    ASSERT_TRUE(b->residencias->guardar(a, r).ok);
+    Sesion asesor = entrar("asesor", "asesor2026");
     EXPECT_TRUE(b->documentos->entregas(asesor, residencia).ok);
     EXPECT_EQ(b->documentos->subir(asesor, residencia, f37, rutaOrigen()).codigo,
               codigo::kNoAutorizado);

@@ -34,11 +34,14 @@ Result<std::vector<ResultadoBusqueda>> MySqlBusqueda::buscar(const Sesion& s,
 
     return protegido<std::vector<RB>>([&]() -> R {
         std::vector<RB> r;
-        auto consultar = [&](const std::string& sql, int parametros, auto&& agregar) {
+        // `extra`: valores de los ? que siguen a los del patrón (filtro por residencia).
+        auto consultar = [&](const std::string& sql, int parametros, auto&& agregar,
+                             const std::vector<std::string>& extra = {}) {
             auto ps = c_->preparar(sql + " LIMIT ?");
-            for (int i = 1; i <= parametros; ++i)
-                ps->setString(static_cast<unsigned int>(i), patron);
-            ps->setInt(static_cast<unsigned int>(parametros + 1), kMaxPorTipo);
+            unsigned int i = 1;
+            for (; i <= static_cast<unsigned int>(parametros); ++i) ps->setString(i, patron);
+            for (const auto& v : extra) ps->setString(i++, v);
+            ps->setInt(i, kMaxPorTipo);
             std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
             while (rs->next()) agregar(*rs);
         };
@@ -76,13 +79,23 @@ Result<std::vector<ResultadoBusqueda>> MySqlBusqueda::buscar(const Sesion& s,
                 });
         }
         if (permitido(s.rol, Accion::VerDocumentos)) {
+            // Solo documentos de residencias que la sesión ve (igual que puedeVerResidencia).
+            std::string soloSuyas;
+            std::vector<std::string> extra;
+            if (s.rol == Rol::Alumno) {
+                soloSuyas = " AND r.matricula = ?";
+                extra = {s.usuario};
+            } else if (s.rol == Rol::AsesorInterno || s.rol == Rol::AsesorExterno) {
+                soloSuyas = " AND (r.asesor_interno_id = ? OR r.asesor_externo_id = ?)";
+                extra = {std::to_string(s.asesorId), std::to_string(s.asesorId)};
+            }
             consultar(
                 "SELECT e.id, e.nombre_archivo, e.version, e.estado, t.clave, a.nombre "
                 "FROM entrega_documento e JOIN tipo_documento t ON t.id = e.tipo_documento_id "
                 "JOIN residencia r ON r.id = e.residencia_id "
                 "JOIN alumno a ON a.matricula = r.matricula "
-                "WHERE e.nombre_archivo LIKE ? OR a.nombre LIKE ? OR t.clave LIKE ? OR "
-                "t.nombre LIKE ? ORDER BY e.fecha_entrega DESC, e.id DESC",
+                "WHERE (e.nombre_archivo LIKE ? OR a.nombre LIKE ? OR t.clave LIKE ? OR "
+                "t.nombre LIKE ?)" + soloSuyas + " ORDER BY e.fecha_entrega DESC, e.id DESC",
                 4, [&](sql::ResultSet& rs) {
                     r.push_back(
                         {RB::Tipo::Documento, std::to_string(rs.getInt64("id")),
@@ -90,7 +103,8 @@ Result<std::vector<ResultadoBusqueda>> MySqlBusqueda::buscar(const Sesion& s,
                          mysql::texto(rs, "nombre") + " · versión " +
                              std::to_string(rs.getUInt("version")) + " · " +
                              nombreEstadoBase(mysql::texto(rs, "estado"))});
-                });
+                },
+                extra);
         }
         return R::exito(std::move(r));
     });

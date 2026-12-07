@@ -82,6 +82,11 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Seguimiento e Inicio (contrato v2): `residencias->buscar(FiltroSeguimiento)` y `panel`. El estado
   agregado (`EstadoSeguimiento`) y los contadores salen de `core/src/comun/seguimiento.h`, igual en
   los dos modos. Un asesor solo ve sus residencias (`Sesion::asesorId`) y un alumno solo la suya.
+- Acceso por residencia (RF-18, RNF-10): esa regla (`comun::puedeVerResidencia`) vale en todos los
+  métodos que reciben una residencia o una entrega (obtener, porAlumno, fechas, documentos,
+  historial, archivo, calificaciones) y en la búsqueda de documentos; si no es suya responde
+  `no_autorizado`. En MySQL, con `mysql/acceso.h`. El alumno sí lee sus propios datos
+  (`alumnos->obtener`) y a los asesores de su residencia (`asesores->obtener`).
 - Contrato v3 (`panel`): `periodos` da la lista de periodos y el vigente (el que tiene fechas que
   abarcan hoy; si no, el próximo; si no, el último). `resumen` con periodo vacío cuenta todos y
   `avancePorMes` exige periodo. `documentosPorRevisar` cuenta documentos; `porRevisar`, residencias.

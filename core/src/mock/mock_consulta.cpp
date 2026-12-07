@@ -1,6 +1,7 @@
 // Mock* de búsqueda global y reportes (RF-14, RF-17), y armado del backend simulado.
 #include <cstdio>
 
+#include "comun/seguimiento.h"
 #include "comun/texto.h"
 #include "comun/validacion.h"
 #include "mock/servicios_mock.h"
@@ -75,6 +76,7 @@ Result<std::vector<ResultadoBusqueda>> MockBusqueda::buscar(const Sesion& s,
         for (const auto& e : d_->entregas) {
             TipoDocumento* tipo = d_->tipo(e.tipoDocumentoId);
             Residencia* res = d_->residencia(e.residenciaId);
+            if (!res || !puedeVerResidencia(s, *res)) continue;  // solo de sus residencias
             Alumno* al = res ? d_->alumno(res->matricula) : nullptr;
             const std::string alumno = al ? al->nombre : "";
             if (n < kMaxPorTipo &&

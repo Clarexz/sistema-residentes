@@ -51,11 +51,16 @@ void PantallaEstudiantes::llenar() {
             connect(b, &QPushButton::clicked, this, [this, id] { emit abrirSeguimiento({sr::EstadoSeguimiento::Todos, id, false}); });
             acc << b;
         }
+        // Un asesor solo ve sus residencias: de los demás estudiantes no sabe si ya tienen una.
+        const bool conResidencia = res.ok && !res.valor.empty();
+        QWidget* estado = nullptr;
+        if (ctx_->puede(sr::Accion::AsignarAsesores))
+            estado = new ui::EtiquetaEstado(conResidencia ? "Con residencia" : "Sin residencia", conResidencia ? "ok" : "pend");
+        else if (conResidencia)
+            estado = new ui::EtiquetaEstado("Tu residente", "ok");
         lista()->addWidget(fila(new ui::Iniciales(conv::iniciales(nombre), 42, estilo::kSup2, estilo::kMarino, nullptr, estilo::kBorde),
                                 nombre, conv::q(a.matricula) + " · " + conv::carreraCorta(a.carrera),
-                                {{"Correo", conv::q(a.correo)}, {"Teléfono", conv::q(a.telefono)}}, acc,
-                                new ui::EtiquetaEstado(res.ok && !res.valor.empty() ? "Con residencia" : "Sin residencia",
-                                                       res.ok && !res.valor.empty() ? "ok" : "pend")));
+                                {{"Correo", conv::q(a.correo)}, {"Teléfono", conv::q(a.telefono)}}, acc, estado));
     }
     ponerConteo(conv::plural(n, "estudiante", "estudiantes"));
     if (n == 0) vacio("No hay estudiantes con ese filtro", "Prueba con otro nombre o número de control, o registra uno nuevo.");

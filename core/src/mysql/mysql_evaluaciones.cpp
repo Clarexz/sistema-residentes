@@ -1,6 +1,7 @@
 // MySqlEvaluaciones (RF-12, RF-16). Mismas reglas y mensajes que MockEvaluaciones.
 #include "comun/texto.h"
 #include "comun/validacion.h"
+#include "mysql/acceso.h"
 #include "mysql/servicios_mysql.h"
 
 namespace sr::mysql {
@@ -12,12 +13,7 @@ Result<std::vector<Evaluacion>> MySqlEvaluaciones::porResidencia(const Sesion& s
     using R = Result<std::vector<Evaluacion>>;
     if (!permitido(s.rol, Accion::VerEvaluaciones)) return sinPermiso<std::vector<Evaluacion>>();
     return protegido<std::vector<Evaluacion>>([&]() -> R {
-        auto ex = c_->preparar("SELECT 1 FROM residencia WHERE id = ?");
-        ex->setInt64(1, residenciaId);
-        std::unique_ptr<sql::ResultSet> re(ex->executeQuery());
-        if (!re->next()) {
-            return noEncontrado<std::vector<Evaluacion>>("No se encontró la residencia.");
-        }
+        if (auto e = sinAccesoAResidencia<std::vector<Evaluacion>>(*c_, s, residenciaId)) return *e;
         auto ps = c_->preparar(
             "SELECT id, residencia_id, numero, asesor_id, calificacion, observaciones, "
             "DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha FROM evaluacion WHERE residencia_id = ? "

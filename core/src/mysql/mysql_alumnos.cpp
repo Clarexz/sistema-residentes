@@ -45,7 +45,9 @@ Result<Pagina<Alumno>> MySqlAlumnos::buscar(const Sesion& s, const Filtro& filtr
 }
 
 Result<Alumno> MySqlAlumnos::obtener(const Sesion& s, const std::string& matricula) {
-    if (!permitido(s.rol, Accion::VerAlumnos)) return sinPermiso<Alumno>();
+    // El alumno ve sus propios datos aunque no vea el catálogo de estudiantes.
+    const bool propio = s.rol == Rol::Alumno && recortar(matricula) == s.usuario;
+    if (!permitido(s.rol, Accion::VerAlumnos) && !propio) return sinPermiso<Alumno>();
     return protegido<Alumno>([&]() -> Result<Alumno> {
         auto ps =
             c_->preparar(std::string("SELECT ") + kColumnas + " FROM alumno WHERE matricula = ?");
