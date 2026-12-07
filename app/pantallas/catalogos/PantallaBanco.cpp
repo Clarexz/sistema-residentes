@@ -61,7 +61,8 @@ void PantallaBanco::llenar() {
         clave->setAlignment(Qt::AlignCenter);
         lista()->addWidget(fila(clave, conv::q(p.titulo), conv::q(p.empresa),
                                 {{"Carrera", conv::carreraCorta(p.carreraRequerida)},
-                                 {"Asesor", p.asesorId ? asesores[p.asesorId] : QStringLiteral("Sin asesor")},
+                                 {"Asesor interno", p.asesorId ? asesores[p.asesorId] : QStringLiteral("Sin asesor")},
+                                 {"Asesor externo", p.asesorExternoId ? asesores[p.asesorExternoId] : QStringLiteral("Sin asesor")},
                                  {"Periodo", conv::periodoBonito(conv::q(p.periodo))}},
                                 acc, new ui::EtiquetaEstado(p.enBanco ? "Libre" : "En curso", p.enBanco ? "ok" : "pend")));
     }
@@ -72,11 +73,15 @@ void PantallaBanco::llenar() {
 }
 
 void PantallaBanco::editar(const sr::Proyecto& p, bool nuevo) {
-    QList<std::pair<QString, QString>> asesores{{"Sin asesor", "0"}};
+    QList<std::pair<QString, QString>> internos{{"Sin asesor", "0"}}, externos{{"Sin asesor", "0"}};
     sr::Filtro fa;
     if (auto ra = pag::todas(fa, [&](const sr::Filtro& g) { return ctx_->backend->asesores->buscar(ctx_->sesion, g); }); ra.ok)
-        for (const auto& a : ra.valor.elementos)
-            if (a.tipo == sr::TipoAsesor::Interno) asesores.append({conv::q(a.nombre), QString::number(a.id)});
+        for (const auto& a : ra.valor.elementos) {
+            const QString nombre = a.tipo == sr::TipoAsesor::Externo && !a.departamento.empty()
+                                       ? conv::q(a.nombre) + " · " + conv::q(a.departamento)
+                                       : conv::q(a.nombre);
+            (a.tipo == sr::TipoAsesor::Interno ? internos : externos).append({nombre, QString::number(a.id)});
+        }
     QList<Campo> campos = {
         {"clave", "Clave", Campo::Tipo::Texto, conv::q(p.clave), true, "Ej.: P-2026-031"},
         {"titulo", "Título del proyecto", Campo::Tipo::Texto, conv::q(p.titulo), true},
@@ -85,7 +90,9 @@ void PantallaBanco::editar(const sr::Proyecto& p, bool nuevo) {
         {"carrera", "Carrera requerida", Campo::Tipo::Opciones, conv::q(p.carreraRequerida), true, {},
          {{"Ingeniería Industrial", "Ingeniería Industrial"},
           {"Ingeniería en TIC", "Ingeniería en Tecnologías de la Información y Comunicaciones"}}},
-        {"asesor", "Asesor interno sugerido", Campo::Tipo::Opciones, QString::number(p.asesorId), false, {}, asesores},
+        {"asesor", "Asesor interno sugerido", Campo::Tipo::Opciones, QString::number(p.asesorId), false, {}, internos},
+        {"externo", "Asesor externo sugerido (de la empresa)", Campo::Tipo::Opciones, QString::number(p.asesorExternoId), false, {},
+         externos},
     };
     Formulario f(nuevo ? "Registrar proyecto" : "Proyecto " + conv::q(p.clave), conv::periodoBonito(conv::q(p.periodo)), campos,
                  nuevo ? "Registrar" : "Guardar cambios",
@@ -97,6 +104,7 @@ void PantallaBanco::editar(const sr::Proyecto& p, bool nuevo) {
                      x.objetivo = conv::s(v["objetivo"]);
                      x.carreraRequerida = conv::s(v["carrera"]);
                      x.asesorId = v["asesor"].toLongLong();
+                     x.asesorExternoId = v["externo"].toLongLong();
                      auto r = ctx_->backend->proyectos->guardar(ctx_->sesion, x);
                      return r.ok ? QString() : conv::q(r.mensaje);
                  },
@@ -129,7 +137,7 @@ void PantallaBanco::asignar(const sr::Proyecto& p) {
     QList<Campo> campos = {
         {"alumno", "Residente", Campo::Tipo::Opciones, {}, true, {}, alumnos},
         {"interno", "Asesor interno", Campo::Tipo::Opciones, QString::number(p.asesorId), false, {}, internos},
-        {"externo", "Asesor externo (de la empresa)", Campo::Tipo::Opciones, "0", false, {}, externos},
+        {"externo", "Asesor externo (de la empresa)", Campo::Tipo::Opciones, QString::number(p.asesorExternoId), false, {}, externos},
     };
     Formulario d("Asignar residente", conv::q(p.clave) + " · " + conv::q(p.titulo), campos, "Asignar",
                  [this, p](const Formulario::Valores& v) -> QString {
