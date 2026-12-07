@@ -21,6 +21,7 @@
 #include <algorithm>
 
 #include "nucleo/Estilo.h"
+#include "nucleo/Paginas.h"
 #include "nucleo/Iconos.h"
 #include "pantallas/seguimiento/SiguientePaso.h"
 #include "widgets/Buscador.h"
@@ -188,8 +189,7 @@ void PantallaSeguimiento::recargar() {
     }
     if (asesor_->count() == 1 && ctx_->puede(sr::Accion::VerAsesores)) {
         sr::Filtro f;
-        f.porPagina = 200;
-        if (auto ra = ctx_->backend->asesores->buscar(ctx_->sesion, f); ra.ok)
+        if (auto ra = pag::todas(f, [&](const sr::Filtro& g) { return ctx_->backend->asesores->buscar(ctx_->sesion, g); }); ra.ok)
             for (const auto& a : ra.valor.elementos)
                 asesor_->addItem(conv::nombreCorto(conv::q(a.nombre)), QVariant::fromValue<qlonglong>(a.id));
     }
@@ -218,8 +218,7 @@ void PantallaSeguimiento::cargarLista() {
     f.estado = estado_;
     f.carrera = conv::s(carrera_->currentData().toString());
     f.asesorId = asesor_->currentData().toLongLong();
-    f.base.porPagina = 500;
-    auto r = be.residencias->buscar(ctx_->sesion, f);
+    auto r = pag::todas(f, [&](const sr::FiltroSeguimiento& g) { return be.residencias->buscar(ctx_->sesion, g); });
 
     lista_->blockSignals(true);
     lista_->clear();

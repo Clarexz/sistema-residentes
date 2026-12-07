@@ -4,6 +4,7 @@
 #include <QVBoxLayout>
 
 #include "nucleo/Estilo.h"
+#include "nucleo/Paginas.h"
 #include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
@@ -26,8 +27,7 @@ PantallaEstudiantes::PantallaEstudiantes(Contexto* ctx, QWidget* padre)
 void PantallaEstudiantes::llenar() {
     sr::Filtro f;
     f.texto = conv::s(texto());
-    f.porPagina = 500;
-    auto r = ctx_->backend->alumnos->buscar(ctx_->sesion, f);
+    auto r = pag::todas(f, [&](const sr::Filtro& g) { return ctx_->backend->alumnos->buscar(ctx_->sesion, g); });
     if (!r.ok) {
         vacio("No se pudo cargar la lista", conv::q(r.mensaje));
         return;

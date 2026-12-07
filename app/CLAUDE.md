@@ -40,4 +40,6 @@
 2. Registrarla en `VentanaPrincipal` y en el menú, visible solo si `ctx.puede(accion)`.
 3. Altas y cambios con `Formulario` (campos con etiqueta visible y validación de obligatorios).
 4. Mostrar `Result::mensaje` cuando `ok == false`; nunca texto técnico.
+4b. Para cargar una lista completa usa `pag::todas` (`nucleo/Paginas.h`): el backend entrega como
+   máximo 200 registros por página, y pedir `porPagina = 500` regresaba solo 200 sin avisar.
 5. Probarla con el backend simulado con 0, 1 y muchos registros, y con cada rol.

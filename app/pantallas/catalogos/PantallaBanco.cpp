@@ -5,6 +5,7 @@
 #include <map>
 
 #include "nucleo/Estilo.h"
+#include "nucleo/Paginas.h"
 #include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
@@ -28,16 +29,15 @@ void PantallaBanco::llenar() {
     auto& be = *ctx_->backend;
     sr::Filtro f;
     f.texto = conv::s(texto());
-    f.porPagina = 500;
-    auto r = be.proyectos->buscar(ctx_->sesion, f, valorPildora() == "banco");
+    const bool soloBanco = valorPildora() == "banco";
+    auto r = pag::todas(f, [&](const sr::Filtro& g) { return be.proyectos->buscar(ctx_->sesion, g, soloBanco); });
     if (!r.ok) {
         vacio("No se pudo cargar el banco", conv::q(r.mensaje));
         return;
     }
     std::map<int64_t, QString> asesores;
     sr::Filtro fa;
-    fa.porPagina = 500;
-    if (auto ra = be.asesores->buscar(ctx_->sesion, fa); ra.ok)
+    if (auto ra = pag::todas(fa, [&](const sr::Filtro& g) { return be.asesores->buscar(ctx_->sesion, g); }); ra.ok)
         for (const auto& a : ra.valor.elementos) asesores[a.id] = conv::nombreCorto(conv::q(a.nombre));
 
     for (const auto& p : r.valor.elementos) {
@@ -74,8 +74,7 @@ void PantallaBanco::llenar() {
 void PantallaBanco::editar(const sr::Proyecto& p, bool nuevo) {
     QList<std::pair<QString, QString>> asesores{{"Sin asesor", "0"}};
     sr::Filtro fa;
-    fa.porPagina = 500;
-    if (auto ra = ctx_->backend->asesores->buscar(ctx_->sesion, fa); ra.ok)
+    if (auto ra = pag::todas(fa, [&](const sr::Filtro& g) { return ctx_->backend->asesores->buscar(ctx_->sesion, g); }); ra.ok)
         for (const auto& a : ra.valor.elementos)
             if (a.tipo == sr::TipoAsesor::Interno) asesores.append({conv::q(a.nombre), QString::number(a.id)});
     QList<Campo> campos = {
@@ -112,8 +111,7 @@ void PantallaBanco::asignar(const sr::Proyecto& p) {
     auto& be = *ctx_->backend;
     QList<std::pair<QString, QString>> alumnos, internos{{"Sin asignar", "0"}}, externos{{"Sin asignar", "0"}};
     sr::Filtro f;
-    f.porPagina = 500;
-    if (auto ra = be.alumnos->buscar(ctx_->sesion, f); ra.ok)
+    if (auto ra = pag::todas(f, [&](const sr::Filtro& g) { return be.alumnos->buscar(ctx_->sesion, g); }); ra.ok)
         for (const auto& a : ra.valor.elementos) {
             auto res = be.residencias->porAlumno(ctx_->sesion, a.matricula);
             const bool libre = res.ok && std::none_of(res.valor.begin(), res.valor.end(),
@@ -121,7 +119,7 @@ void PantallaBanco::asignar(const sr::Proyecto& p) {
             if (libre && a.carrera == p.carreraRequerida)
                 alumnos.append({conv::q(a.nombre) + " · " + conv::q(a.matricula), conv::q(a.matricula)});
         }
-    if (auto ra = be.asesores->buscar(ctx_->sesion, f); ra.ok)
+    if (auto ra = pag::todas(f, [&](const sr::Filtro& g) { return be.asesores->buscar(ctx_->sesion, g); }); ra.ok)
         for (const auto& a : ra.valor.elementos)
             (a.tipo == sr::TipoAsesor::Interno ? internos : externos).append({conv::q(a.nombre), QString::number(a.id)});
     if (alumnos.isEmpty()) {
