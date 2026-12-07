@@ -9,6 +9,7 @@
 #include <map>
 
 #include "nucleo/Estilo.h"
+#include "nucleo/Paginas.h"
 #include "widgets/Buscador.h"
 #include "widgets/Widgets.h"
 
@@ -95,9 +96,8 @@ void PantallaInicio::recargar() {
     int masDe5 = 0;
     sr::FiltroSeguimiento fr;
     fr.periodo = periodo;
-    fr.base.porPagina = 500;
     fr.estado = EstadoSeguimiento::PorRevisar;
-    auto rc = be.residencias->buscar(s, fr);
+    auto rc = pag::todas(fr, [&](const sr::FiltroSeguimiento& g) { return be.residencias->buscar(s, g); });
     if (rc.ok)
         for (const auto& r : rc.valor.elementos) masDe5 += r.diasEsperando > 5 ? 1 : 0;
 

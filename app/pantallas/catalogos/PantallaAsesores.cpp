@@ -5,6 +5,7 @@
 #include <map>
 
 #include "nucleo/Estilo.h"
+#include "nucleo/Paginas.h"
 #include "widgets/Formulario.h"
 #include "widgets/Widgets.h"
 
@@ -22,8 +23,7 @@ void PantallaAsesores::llenar() {
     auto& be = *ctx_->backend;
     sr::Filtro f;
     f.texto = conv::s(texto());
-    f.porPagina = 500;
-    auto r = be.asesores->buscar(ctx_->sesion, f);
+    auto r = pag::todas(f, [&](const sr::Filtro& g) { return be.asesores->buscar(ctx_->sesion, g); });
     if (!r.ok) {
         vacio("No se pudo cargar la lista", conv::q(r.mensaje));
         return;
@@ -32,8 +32,7 @@ void PantallaAsesores::llenar() {
     std::map<int64_t, int> carga;
     sr::FiltroSeguimiento fs;
     fs.periodo = ctx_->periodoStd();
-    fs.base.porPagina = 500;
-    if (auto rs = be.residencias->buscar(ctx_->sesion, fs); rs.ok)
+    if (auto rs = pag::todas(fs, [&](const sr::FiltroSeguimiento& g) { return be.residencias->buscar(ctx_->sesion, g); }); rs.ok)
         for (const auto& x : rs.valor.elementos) {
             ++carga[x.asesorInternoId];
             ++carga[x.asesorExternoId];
@@ -69,8 +68,7 @@ void PantallaAsesores::editar(const sr::Asesor& a, bool nuevo) {
     QList<std::pair<QString, QString>> cuentas{{"Sin cuenta", "0"}};
     if (ctx_->puede(sr::Accion::AdministrarUsuarios)) {
         sr::Filtro f;
-        f.porPagina = 500;
-        if (auto ru = ctx_->backend->usuarios->buscar(ctx_->sesion, f); ru.ok)
+        if (auto ru = pag::todas(f, [&](const sr::Filtro& g) { return ctx_->backend->usuarios->buscar(ctx_->sesion, g); }); ru.ok)
             for (const auto& u : ru.valor.elementos)
                 if (u.rol == sr::Rol::AsesorInterno || u.rol == sr::Rol::AsesorExterno)
                     cuentas.append({conv::q(u.nombre) + " (" + conv::q(u.usuario) + ")", QString::number(u.id)});
