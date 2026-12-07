@@ -98,6 +98,9 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Contrato v3 (`panel`): `periodos` da la lista de periodos y el vigente (el que tiene fechas que
   abarcan hoy; si no, el próximo; si no, el último). `resumen` con periodo vacío cuenta todos y
   `avancePorMes` exige periodo. `documentosPorRevisar` cuenta documentos; `porRevisar`, residencias.
+- Contrato v4: `Proyecto::asesorExternoId` es el asesor externo (de la empresa) sugerido, además de
+  `asesorId` (interno). Cada uno debe ser de su tipo; al asignar residente, la pantalla propone los dos.
+  `crearBackend` responde `base_desactualizada` si a la base le faltan migraciones.
 - Una fecha con `tipoDocumentoId` es fecha límite de ese formato (si pasó y no hay entrega, la
   residencia va `atrasado`); con `numeroEvaluacion` es el cierre de esa evaluación. En el mock,
   `lgarza` es el asesor 1 y `rsalinas` el asesor 3.

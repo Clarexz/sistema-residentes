@@ -271,8 +271,15 @@ Result<int64_t> MockProyectos::guardar(const Sesion& s, const Proyecto& entrada)
     p.clave = recortar(p.clave);
     p.titulo = recortar(p.titulo);
     if (auto m = validarProyecto(p); !m.empty()) return datosInvalidos<int64_t>(m);
-    if (p.asesorId != 0 && !d_->asesor(p.asesorId)) {
-        return noEncontrado<int64_t>("El asesor seleccionado no existe.");
+    if (p.asesorId != 0) {
+        const Asesor* a = d_->asesor(p.asesorId);
+        if (!a) return noEncontrado<int64_t>("El asesor seleccionado no existe.");
+        if (a->tipo != TipoAsesor::Interno) return datosInvalidos<int64_t>(kProyectoInternoEsExterno);
+    }
+    if (p.asesorExternoId != 0) {
+        const Asesor* a = d_->asesor(p.asesorExternoId);
+        if (!a) return noEncontrado<int64_t>("El asesor externo no existe.");
+        if (a->tipo != TipoAsesor::Externo) return datosInvalidos<int64_t>(kProyectoExternoEsInterno);
     }
     for (const auto& otro : d_->proyectos) {
         if (otro.clave == p.clave && otro.id != p.id) {

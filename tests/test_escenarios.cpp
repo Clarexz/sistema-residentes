@@ -1,6 +1,7 @@
 // Escenarios de punta a punta entre roles con el backend simulado (ver escenario_ciclo_completo.h).
 #include <gtest/gtest.h>
 
+#include "escenario_asesor_externo.h"
 #include "escenario_ciclo_completo.h"
 
 using namespace sr;
@@ -23,3 +24,4 @@ protected:
 TEST_F(EscenarioMock, CicloCompletoEntreRoles) { prueba::probarCicloCompleto(*b, admin()); }
 TEST_F(EscenarioMock, AislamientoEntreRoles) { prueba::probarAislamientoEntreRoles(*b, admin()); }
 TEST_F(EscenarioMock, Cuentas) { prueba::probarCuentas(*b, admin()); }
+TEST_F(EscenarioMock, AsesorExternoEnProyectoYResidencia) { prueba::probarAsesorExterno(*b, admin()); }
