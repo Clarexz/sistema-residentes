@@ -23,8 +23,11 @@ GRANT ALL PRIVILEGES ON sr_test.* TO 'sr_app'@'localhost';  -- las pruebas recre
 
 ```sh
 # 2. Esquema y semillas, en orden, en cada base (aquí sistema_residentes).
+# Todas las de db/migraciones, en orden (001, 002, 003...). Si falta alguna, la app no abre y
+# dice que la base es de una versión anterior.
 mysql -u root -p sistema_residentes -e "source db/migraciones/001_esquema.sql"
 mysql -u root -p sistema_residentes -e "source db/migraciones/002_fechas_ligadas.sql"
+# ... hasta la última
 mysql -u root -p sistema_residentes -e "source db/semillas/001_catalogos.sql"
 mysql -u root -p sistema_residentes -e "source db/semillas/900_desarrollo.sql"
 ```

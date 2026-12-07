@@ -120,15 +120,16 @@ Result<TablaReporte> MockReportes::generar(const Sesion& s, TipoReporte tipo,
 
         case TipoReporte::Proyectos:
             t.titulo = "Proyectos" + sufijo;
-            t.columnas = {"Clave",     "Título", "Empresa",
-                          "Carrera",   "Asesor", "Banco de Proyectos",
-                          "Residentes"};
+            t.columnas = {"Clave",          "Título",         "Empresa",
+                          "Carrera",        "Asesor interno", "Asesor externo",
+                          "Banco de Proyectos", "Residentes"};
             for (const auto& pr : d_->proyectos) {
                 if (!delPeriodo(pr.periodo)) continue;
                 int residentes = 0;
                 for (const auto& r : d_->residencias) residentes += r.proyectoId == pr.id;
                 t.filas.push_back({pr.clave, pr.titulo, pr.empresa, pr.carreraRequerida,
-                                   nombreAsesor(*d_, pr.asesorId), pr.enBanco ? "Sí" : "No",
+                                   nombreAsesor(*d_, pr.asesorId), nombreAsesor(*d_, pr.asesorExternoId),
+                                   pr.enBanco ? "Sí" : "No",
                                    std::to_string(residentes)});
             }
             break;

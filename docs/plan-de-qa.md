@@ -121,6 +121,8 @@ Lo que no se puede correr en la nube:
 | H-06 | "Registrar estudiante" con un número de control que ya existía reemplazaba en silencio los datos del otro estudiante | Media | PR 43 |
 | H-07 | Las listas pedían 500 registros pero el backend entrega máximo 200 por página: con más de 200 estudiantes, proyectos, asesores, usuarios o residencias, los demás no salían (ni para asignarlos) | Media | PR 44 |
 | H-08 | PR 38 y PR 39 traían cada uno una migración 003 con el mismo número en la tabla `migracion`: con los dos, `sr_base migrar` fallaba | Alta (solo si se fusionaban así) | PR 40 |
+| H-09 | El proyecto solo guardaba el asesor interno: no había dónde capturar al asesor externo (de la empresa) al registrar o editar una propuesta (reporte de Caleb, 1.0.2) | Alta | PR 47 (contrato v4), PR de backend (migración 005) y PR de interfaz |
+| H-10 | Con una base sin todas las migraciones, la app abría y algunas reglas fallaban con "Algún dato no es válido o es demasiado largo", sin decir por qué (así se ve un asesor interno sin número de empleado si falta la 004). Ahora la app avisa al abrir y dice que corran `sr_base migrar` | Media | PR de backend |
 
 ## Cómo correr todo
 

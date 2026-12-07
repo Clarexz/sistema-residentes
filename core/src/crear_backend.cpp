@@ -21,10 +21,13 @@ Result<std::shared_ptr<Backend>> crearBackend(const Config& config) {
 
         case Config::Modo::MySql:
 #if SR_CON_MYSQL
-            // Se conecta de una vez: si MySQL no responde, la app lo sabe al arrancar.
+            // Se conecta de una vez: si MySQL no responde, la app lo sabe al arrancar. También
+            // revisa que la base tenga todas las migraciones: con una base vieja, las reglas que
+            // ya cambiaron fallarían con un mensaje que no dice por qué.
             return mysql::protegido<std::shared_ptr<Backend>>([&] {
                 auto conexion = std::make_shared<mysql::Conexion>(config);
-                conexion->obtener();
+                if (auto m = mysql::revisarMigraciones(conexion->obtener()); !m.empty())
+                    return R::error(codigo::kBaseDesactualizada, m);
                 return R::exito(mysql::crearBackendMySql(conexion));
             });
 #else

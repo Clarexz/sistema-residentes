@@ -65,14 +65,15 @@ Result<TablaReporte> MySqlReportes::generar(const Sesion& s, TipoReporte tipo,
 
             case TipoReporte::Proyectos:
                 t.titulo = "Proyectos" + sufijo;
-                t.columnas = {"Clave",     "Título", "Empresa",
-                              "Carrera",   "Asesor", "Banco de Proyectos",
-                              "Residentes"};
+                t.columnas = {"Clave",          "Título",         "Empresa",
+                              "Carrera",        "Asesor interno", "Asesor externo",
+                              "Banco de Proyectos", "Residentes"};
                 llenar(*c_,
-                       "SELECT p.clave, p.titulo, p.empresa, p.carrera_requerida, a.nombre, "
+                       "SELECT p.clave, p.titulo, p.empresa, p.carrera_requerida, a.nombre, ae.nombre, "
                        "IF(p.en_banco, 'Sí', 'No'), "
                        "(SELECT COUNT(*) FROM residencia r WHERE r.proyecto_id = p.id) "
                        "FROM proyecto p LEFT JOIN asesor a ON a.id = p.asesor_id "
+                       "LEFT JOIN asesor ae ON ae.id = p.asesor_externo_id "
                        "WHERE ? = '' OR p.periodo = ? ORDER BY p.clave",
                        p, t);
                 break;

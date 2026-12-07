@@ -92,10 +92,10 @@ std::shared_ptr<DatosMock> crearDatosDeEjemplo() {
     d->proyectos = {
         {1, "TIC-2026-01", "Sistema de control de inventario con código de barras",
          "Reducir las diferencias de inventario del almacén de refacciones.",
-         "Soluciones Digitales del Golfo", kTic, kPeriodo, 1, false},
+         "Soluciones Digitales del Golfo", kTic, kPeriodo, 1, false, 4},
         {2, "IND-2026-01", "Reducción del tiempo de cambio de modelo con SMED",
          "Bajar el tiempo de cambio de modelo de la línea 3 en un 30 %.",
-         "Manufacturas del Norte S.A. de C.V.", kIndustrial, kPeriodo, 2, false},
+         "Manufacturas del Norte S.A. de C.V.", kIndustrial, kPeriodo, 2, false, 3},
         {3, "TIC-2026-02", "Tablero de indicadores de producción",
          "Mostrar en tiempo real la eficiencia de cada línea.",
          "Manufacturas del Norte S.A. de C.V.", kTic, kPeriodo, 1, false},

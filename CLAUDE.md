@@ -30,6 +30,9 @@ release) está en `docs/plan-de-qa.md`: un error que reporte el cliente entra pr
   MySQL (`EscenarioMock.*`, `EscenarioMySql.*`). Crean sus propios datos desde cero y entran con
   la cuenta de cada rol para ver lo que el otro capturó.
 - Base local: aplicar `db/migraciones/*.sql` en orden y luego `db/semillas/*.sql` con `mysql`.
+- Migración nueva: sube `kUltimaMigracion` en `core/src/mysql/conexion.h` (lo revisa
+  `MigracionesArchivos`). Con `modo=mysql` la app no abre si a la base le falta alguna
+  (`base_desactualizada`): en la PC instalada se arregla con `sr_base migrar --db db` o el instalador.
 - Instalación real: `sr_base instalar` crea la base, `sr_app` y el administrador inicial y escribe
   `config.ini`; `sr_base migrar` aplica migraciones nuevas (ver `db/README.md`). Sus pruebas
   (`InstalacionPrueba.*`) necesitan una cuenta de MySQL que cree bases y usuarios:

@@ -62,6 +62,13 @@ private:
 template <class T, class F>
 Result<T> protegido(F&& f);
 
+// Número de la última migración de db/migraciones que esta versión necesita. Súbelo con cada
+// migración nueva (MigracionesPrueba lo compara con los archivos).
+inline constexpr int kUltimaMigracion = 5;
+
+// Vacío si la base ya tiene kUltimaMigracion; si no, el mensaje para el usuario.
+std::string revisarMigraciones(sql::Connection& con);
+
 // Traducción del error de MySQL a código y mensaje del contrato.
 Result<Vacio> errorDeBase(const sql::SQLException& e);
 Result<Vacio> errorInterno();
