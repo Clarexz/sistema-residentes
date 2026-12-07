@@ -31,7 +31,8 @@
   desplazado hasta Documentos e Historial.
 - `--prueba` corre la prueba de flujos de punta a punta (`nucleo/PruebaFlujos`): maneja los widgets reales con
   el backend simulado (login, bloqueo, cambio de contraseña, Seguimiento, formularios del panel lateral,
-  navegación por rol y Ctrl+K) y escribe una línea `OK ...` o `FALLA ...` por comprobación; sale con 0 solo si
+  navegación por rol, Ctrl+K, y punta a punta entre roles: el administrador captura por los formularios y
+  la alumna, coordinación y la asesora entran con su cuenta y lo ven) y escribe una línea `OK ...` o `FALLA ...` por comprobación; sale con 0 solo si
   todas pasan. La CI la corre justo después de `--captura`. Si agregas un flujo nuevo, agrégale su comprobación.
 
 ## Pantalla nueva

@@ -3,6 +3,8 @@
 Prototipo de escritorio para una PC con Windows: C++20 + Qt 6 Widgets + MySQL 8.4.
 Automatiza el seguimiento de Residencias Profesionales del Instituto Tecnológico de Reynosa.
 El plan completo (requerimientos, fases, división de tareas) está en `docs/plan-de-trabajo.md`.
+El plan de QA (matriz requerimiento × rol, escenarios de punta a punta, checklist antes de cada
+release) está en `docs/plan-de-qa.md`: un error que reporte el cliente entra primero como prueba ahí.
 
 ## Capas
 - `core/` = backend nativo (Caleb). Nunca incluye Qt.
@@ -21,6 +23,12 @@ El plan completo (requerimientos, fases, división de tareas) está en `docs/pla
 - vcpkg usa el triplet `x64-windows-static-md`: la API jdbc de Connector/C++ solo existe estática.
 - Pruebas de MySql*: usan la base `sr_test` (ver `db/README.md`) y leen la conexión de
   `SR_TEST_MYSQL_USUARIO` (sr_app) y `SR_TEST_MYSQL_CONTRASENA`; sin conexión se saltan.
+  Comparten la base: córrelas en serie (`sr_tests` directo o `ctest -j1`). Si también corres
+  `InstalacionPrueba`, usa para `SR_TEST_MYSQL_USUARIO` una cuenta distinta de `sr_app`, porque
+  la instalación le cambia la contraseña.
+- Escenarios de punta a punta (`tests/escenario_*.h`): el mismo escenario corre con el mock y con
+  MySQL (`EscenarioMock.*`, `EscenarioMySql.*`). Crean sus propios datos desde cero y entran con
+  la cuenta de cada rol para ver lo que el otro capturó.
 - Base local: aplicar `db/migraciones/*.sql` en orden y luego `db/semillas/*.sql` con `mysql`.
 - Instalación real: `sr_base instalar` crea la base, `sr_app` y el administrador inicial y escribe
   `config.ini`; `sr_base migrar` aplica migraciones nuevas (ver `db/README.md`). Sus pruebas

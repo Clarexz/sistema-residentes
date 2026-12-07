@@ -16,6 +16,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QTemporaryFile>
 #include <QTextStream>
 #include <QTimer>
 #include <cstdio>
@@ -943,6 +944,175 @@ void pruebaRetroalimentacion(const std::function<std::shared_ptr<sr::Backend>()>
     }
 }
 
+
+// ---- Punta a punta entre roles (plan de QA, fase 3) ----
+//
+// Lo que un rol captura por las pantallas, otro rol lo tiene que ver al entrar con su cuenta.
+// Así se habrían visto los errores de la 1.0.1: el proyecto asignado seguía "Libre" y la alumna
+// no veía su proyecto. Todo se captura por los formularios, como lo haría el administrador.
+
+void filtrar(VentanaPrincipal& v, const QString& texto) {
+    for (auto* e : v.findChildren<QLineEdit*>())
+        if (e->isVisible() && e->property("rol").toString() == "filtro") e->setText(texto);
+    esperar(400);
+}
+
+// Abre el panel con `abrir`, llena los campos (índice → valor) y pulsa `enviar`. Regresa el error
+// que muestra el panel si no se cerró (vacío si guardó).
+QString llenarPanel(VentanaPrincipal& v, QPushButton* abrir, const QMap<int, QString>& valores, const QString& enviar) {
+    QString error = "no se abrió el panel";
+    if (!abrir) return "no está el botón";
+    conPanel(&v, [&](Formulario* f) {
+        auto c = campos(f);
+        for (auto it = valores.begin(); it != valores.end(); ++it) poner(c.value(it.key()), it.value());
+        if (auto* b = boton(f, enviar)) b->click();
+        esperar(300);
+        error = f->isVisible() ? textoErrorCaja(f) + (erroresVisibles(f) ? " (campos marcados)" : "") : QString();
+        if (f->isVisible()) f->cerrar();
+    }, [&] { abrir->click(); });
+    return error;
+}
+
+QPushButton* botonConRol(QWidget* raiz, const QString& texto, const char* rol) {
+    for (auto* b : raiz->findChildren<QPushButton*>())
+        if (b->isVisible() && b->text() == texto && b->property("rol").toString() == rol) return b;
+    return nullptr;
+}
+
+void pruebaPuntaAPunta(const std::function<std::shared_ptr<sr::Backend>()>& nuevo) {
+    escribir("--- 8. Punta a punta entre roles: el administrador captura y cada quien entra y lo ve ---");
+    auto be = nuevo();
+    sr::Sesion sa;
+    auto va = ventanaDe(be, "admin", "admin2026", &sa);
+    if (!va) return comprobar("punta a punta: abrir sesión como admin", false);
+    const QString tic = "Ingeniería en Tecnologías de la Información y Comunicaciones";
+
+    // 1. Estudiante, y el mismo número de control otra vez.
+    irA(*va, "Estudiantes");
+    QString err = llenarPanel(*va, boton(va.get(), "Registrar estudiante"), {{0, "23580101"}, {1, "Valeria Prueba Punta"}, {2, tic}},
+                              "Registrar");
+    comprobar("punta a punta: el administrador registra a la estudiante", err.isEmpty(), err);
+    err = llenarPanel(*va, boton(va.get(), "Registrar estudiante"), {{0, "23580101"}, {1, "Otro Nombre Encima"}, {2, tic}},
+                      "Registrar");
+    auto valeria = be->alumnos->obtener(sa, "23580101");
+    comprobar("punta a punta: registrar otra vez el mismo número de control avisa y no guarda", !err.isEmpty(), err);
+    comprobar("punta a punta: los datos de la primera estudiante no cambian",
+              valeria.ok && valeria.valor.nombre == "Valeria Prueba Punta", QString::fromStdString(valeria.valor.nombre));
+
+    // 2. Cuentas: la de la alumna (su número de control) y la de su asesora.
+    irA(*va, "Usuarios");
+    err = llenarPanel(*va, boton(va.get(), "Crear usuario"), {{0, "23580101"}, {1, "Valeria Prueba Punta"}, {2, "4"}, {3, "Valeria2027!"}},
+                      "Crear");
+    comprobar("punta a punta: cuenta de la alumna con su número de control", err.isEmpty(), err);
+    err = llenarPanel(*va, boton(va.get(), "Crear usuario"), {{0, "valeria"}, {1, "Valeria Prueba Punta"}, {2, "4"}, {3, "Valeria2027!"}},
+                      "Crear");
+    comprobar("punta a punta: una cuenta de alumno que no es su número de control se rechaza", !err.isEmpty());
+    err = llenarPanel(*va, boton(va.get(), "Crear usuario"), {{0, "qa.punta"}, {1, "Mtra. Punta Asesora"}, {2, "2"}, {3, "Punta2027!"}},
+                      "Crear");
+    comprobar("punta a punta: cuenta de la asesora interna", err.isEmpty(), err);
+
+    // 3. Asesora interna sin número de empleado (la pantalla no lo pide), ligada a su cuenta.
+    irA(*va, "Asesores");
+    err = llenarPanel(*va, boton(va.get(), "Registrar asesor"),
+                      {{0, "Mtra. Punta Asesora"}, {1, "i"}, {2, "Sistemas y Computación"}, {5, "qa.punta"}}, "Registrar");
+    comprobar("punta a punta: se registra una asesora interna desde la pantalla", err.isEmpty(), err);
+    sr::Sesion sasesora;
+    const bool entraAsesora = entrar(be, "qa.punta", "Punta2027!", sasesora);
+    comprobar("punta a punta: la cuenta de la asesora quedó ligada", entraAsesora && sasesora.asesorId != 0);
+
+    // 4. Propuesta del banco y asignación.
+    irA(*va, "Banco de proyectos");
+    err = llenarPanel(*va, boton(va.get(), "Registrar proyecto"),
+                      {{0, "QA-UI-01"}, {1, "Tablero QA por interfaz"}, {2, "Empresa QA"}, {4, tic}, {5, "Punta"}}, "Registrar");
+    comprobar("punta a punta: se registra la propuesta", err.isEmpty(), err);
+    filtrar(*va, "QA-UI-01");
+    comprobar("punta a punta: la propuesta nueva sale Libre", hayTexto(va.get(), "Tablero QA por interfaz") && hayTexto(va.get(), "Libre"));
+    err = llenarPanel(*va, boton(va.get(), "Asignar residente"), {{0, "23580101"}}, "Asignar");
+    comprobar("punta a punta: se asigna la residente", err.isEmpty(), err);
+    filtrar(*va, "QA-UI-01");
+    comprobar("punta a punta: ya no sale en Propuestas libres", !hayTexto(va.get(), "Tablero QA por interfaz"));
+    va.reset();
+
+    // 5. La alumna entra con su cuenta y ve su proyecto, su nombre y su asesora.
+    sr::Sesion sal;
+    auto val = ventanaDe(be, "23580101", "Valeria2027!", &sal);
+    comprobar("punta a punta: la alumna entra con su número de control", val != nullptr);
+    if (!val) return;
+    comprobar("punta a punta: la alumna entra directo a Mi residencia", moduloActivo(*val) == "Mi residencia", moduloActivo(*val));
+    comprobar("punta a punta: la alumna no tiene el tablero de coordinación", boton(val.get(), "Inicio") == nullptr);
+    comprobar("punta a punta: la alumna ve su proyecto", hayTexto(val.get(), "Tablero QA por interfaz"));
+    comprobar("punta a punta: la alumna ve su nombre en el expediente", hayTexto(val.get(), "Valeria Prueba Punta"));
+    comprobar("punta a punta: la alumna ve a su asesora", hayTexto(val.get(), "Punta Asesora"));
+    comprobar("punta a punta: el siguiente paso le habla a la alumna", !hayTexto(val.get(), "que subió la coordinación") &&
+                                                                       !hayTexto(val.get(), "Contacta a"));
+
+    // 6. La alumna sube su documento; coordinación lo ve y pide correcciones; la alumna lo ve.
+    QTemporaryFile archivo(QDir::tempPath() + "/qa_punta_XXXXXX.pdf");
+    archivo.open();
+    archivo.write("%PDF-1.4 documento de la prueba punta a punta");
+    archivo.close();
+    qApp->setProperty("sr_archivo_prueba", archivo.fileName());
+    auto res = be->residencias->porAlumno(sal, "23580101");
+    const int64_t rid = res.ok && !res.valor.empty() ? res.valor.front().id : 0;
+    if (auto* sub = botonConRol(val.get(), "Subir documento", "primGrande")) sub->click();
+    esperar(200);
+    qApp->setProperty("sr_archivo_prueba", QVariant());
+    auto ent = be->documentos->entregas(sal, rid);
+    comprobar("punta a punta: la alumna sube su documento desde su siguiente paso", ent.ok && ent.valor.size() == 1);
+    QString clave;
+    if (ent.ok && !ent.valor.empty())
+        if (auto t = be->documentos->tipos(sal); t.ok)
+            for (const auto& x : t.valor)
+                if (x.id == ent.valor.front().tipoDocumentoId) clave = QString::fromStdString(x.clave);
+    comprobar("punta a punta: después de subir, ya no le pide ese formato",
+              !clave.isEmpty() && !hayTexto(val.get(), "Entrega tu " + clave + " "), clave);
+    val.reset();
+
+    sr::Sesion sc;
+    auto vc = ventanaDe(be, "coordinacion", "coord2026", &sc);
+    if (!vc) return comprobar("punta a punta: abrir sesión como coordinación", false);
+    const auto porRevisar = residencias(be, sc, sr::EstadoSeguimiento::PorRevisar);
+    comprobar("punta a punta: coordinación ve el documento por revisar",
+              std::any_of(porRevisar.begin(), porRevisar.end(), [&](auto& r) { return r.residenciaId == rid; }));
+    vc->abrirSeguimiento({sr::EstadoSeguimiento::Todos, rid, false});
+    esperar(150);
+    err = llenarPanel(*vc, boton(vc.get(), "Pedir correcciones"), {{0, "Falta el cronograma (prueba punta a punta)"}},
+                      "Pedir correcciones");
+    comprobar("punta a punta: coordinación pide correcciones", err.isEmpty(), err);
+    vc.reset();
+
+    auto val2 = ventanaDe(be, "23580101", "Valeria2027!");
+    if (!val2) return comprobar("punta a punta: la alumna vuelve a entrar", false);
+    comprobar("punta a punta: la alumna ve que debe corregir", hayTexto(val2.get(), "Corrige tu"));
+    val2.reset();
+
+    // 7. La asesora entra y ve a su residente.
+    auto vas = ventanaDe(be, "qa.punta", "Punta2027!", &sasesora);
+    if (!vas) return comprobar("punta a punta: abrir sesión como la asesora", false);
+    const auto suyas = residencias(be, sasesora, sr::EstadoSeguimiento::Todos);
+    comprobar("punta a punta: la asesora ve a su residente y solo a ella",
+              suyas.size() == 1 && suyas.front().residenciaId == rid, QString::number(suyas.size()));
+}
+
+// ---- Listas largas ----
+
+void pruebaListasLargas(const std::function<std::shared_ptr<sr::Backend>()>& nuevo) {
+    escribir("--- 9. Listas largas: más estudiantes de los que caben en una página del backend ---");
+    auto be = nuevo();
+    sr::Sesion sa;
+    if (!entrar(be, "admin", "admin2026", sa)) return comprobar("listas largas: abrir sesión", false);
+    const QString tic = "Ingeniería en Tecnologías de la Información y Comunicaciones";
+    for (int i = 0; i < 230; ++i) {
+        sr::Alumno a{QStringLiteral("2459%1").arg(i, 4, 10, QChar('0')).toStdString(),
+                     QStringLiteral("Zz Lista %1").arg(i, 3, 10, QChar('0')).toStdString(), tic.toStdString(), "", ""};
+        be->alumnos->guardar(sa, a);
+    }
+    auto v = abrirVentana(be, sa);
+    irA(*v, "Estudiantes");
+    filtrar(*v, "Zz Lista");
+    comprobar("listas largas: Estudiantes muestra los 230", hayTexto(v.get(), "Zz Lista 229") && hayTexto(v.get(), "230 estudiantes"));
+}
+
 }  // namespace
 
 int correrPruebaFlujos(const std::function<std::shared_ptr<sr::Backend>()>& crearBackend) {
@@ -963,6 +1133,8 @@ int correrPruebaFlujos(const std::function<std::shared_ptr<sr::Backend>()>& crea
     pruebaAdmin(crearBackend);
     pruebaNavegacion(crearBackend);
     pruebaRetroalimentacion(crearBackend);
+    pruebaPuntaAPunta(crearBackend);
+    pruebaListasLargas(crearBackend);
 
     escribir(QString("Resultado: %1 comprobaciones, %2 fallas").arg(g_total).arg(g_fallas));
     return g_fallas == 0 ? 0 : 1;
