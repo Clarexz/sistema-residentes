@@ -25,6 +25,11 @@ std::string validarFecha(const FechaActividad& f);
 // v2. La cuenta ligada a un asesor debe tener el rol de su tipo (interno o externo).
 std::string validarCuentaDeAsesor(TipoAsesor tipo, Rol rolDeLaCuenta);
 inline constexpr const char* kCuentaYaLigada = "Esa cuenta ya está ligada a otro asesor.";
+// v4. Asesores sugeridos de un proyecto: cada uno debe ser de su tipo.
+inline constexpr const char* kProyectoInternoEsExterno =
+    "El asesor interno del proyecto debe ser un docente del Tecnológico, no un asesor externo.";
+inline constexpr const char* kProyectoExternoEsInterno =
+    "El asesor externo del proyecto debe ser de la empresa, no un asesor interno.";
 inline constexpr const char* kCuentaNoExiste = "No existe la cuenta de usuario seleccionada.";
 inline constexpr const char* kFormatoNoExiste = "No se encontró el formato.";
 std::string validarEvaluacion(const Evaluacion& e);

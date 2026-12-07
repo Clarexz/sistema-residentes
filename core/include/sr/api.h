@@ -9,7 +9,8 @@
 //  - Cualquier cambio a este archivo va en un PR propio con etiqueta "contrato"
 //    y lo aprueban Caleb y Said. El mock se actualiza en el mismo PR.
 //
-// Versión del contrato: 3 (cambios marcados con "v2" respecto a la 1 y con "v3" respecto a la 2).
+// Versión del contrato: 4 (cambios marcados con "v2" respecto a la 1, "v3" respecto a la 2 y
+// "v4" respecto a la 3).
 #pragma once
 
 #include <cstdint>
@@ -20,7 +21,7 @@
 
 namespace sr {
 
-inline constexpr int kVersionContrato = 3;
+inline constexpr int kVersionContrato = 4;
 
 // ---------------------------------------------------------------------------
 // Resultado de cada operación
@@ -38,6 +39,8 @@ inline constexpr const char* kCuentaBloqueada = "cuenta_bloqueada";
 inline constexpr const char* kSinConexion = "sin_conexion";  // MySQL no responde
 inline constexpr const char* kArchivo = "archivo";           // error de disco
 inline constexpr const char* kNoImplementado = "no_implementado";
+// v4. crearBackend: la base es de una versión anterior (faltan migraciones; `sr_base migrar`).
+inline constexpr const char* kBaseDesactualizada = "base_desactualizada";
 inline constexpr const char* kInterno = "interno";
 }  // namespace codigo
 
@@ -171,8 +174,11 @@ struct Proyecto {  // RF-04, RF-15
     std::string empresa;
     std::string carreraRequerida;
     std::string periodo;   // p. ej. "AGO-DIC 2026"
-    int64_t asesorId = 0;  // 0 = sin asesor
+    int64_t asesorId = 0;  // asesor interno sugerido, 0 = sin asesor
     bool enBanco = false;  // propuesta del Banco de Proyectos (F31)
+    // v4. Asesor externo (de la empresa) sugerido, 0 = sin asesor. Debe ser de tipo Externo, y
+    // asesorId de tipo Interno. Al asignar un residente, la interfaz los propone para su residencia.
+    int64_t asesorExternoId = 0;
 };
 
 struct Residencia {  // RF-05, RF-07: une alumno, proyecto y asesores
@@ -484,7 +490,8 @@ struct Backend {
 // Claves que falten se quedan con su valor por omisión.
 Result<Config> cargarConfig(const std::string& rutaIni);
 
-// Crea el backend según config.modo. En modo Mock no se conecta a nada.
+// Crea el backend según config.modo. En modo Mock no se conecta a nada. v4: en modo MySql
+// responde kBaseDesactualizada si a la base le faltan migraciones que esta versión necesita.
 Result<std::shared_ptr<Backend>> crearBackend(const Config& config);
 
 }  // namespace sr
