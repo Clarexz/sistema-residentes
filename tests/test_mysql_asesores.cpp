@@ -42,7 +42,10 @@ TEST_F(MySqlPrueba, AsesoresExternosSinNumeroDeEmpleado) {
     ASSERT_TRUE(b->asesores->guardar(a, externo("Lic. Patricia Ramos", "Soluciones del Golfo")).ok)
         << "varios externos sin número de empleado no chocan en el UNIQUE";
     EXPECT_EQ(b->asesores->guardar(a, externo("Sin empresa", "")).codigo, codigo::kDatosInvalidos);
-    EXPECT_EQ(b->asesores->guardar(a, interno("", "Sin número")).codigo, codigo::kDatosInvalidos);
+    // La pantalla ya no pide el número de empleado: un interno sin número se registra.
+    EXPECT_TRUE(b->asesores->guardar(a, interno("", "Sin número")).ok);
+    EXPECT_TRUE(b->asesores->guardar(a, interno("", "Otro sin número")).ok)
+        << "varios internos sin número no chocan en el UNIQUE";
 }
 
 TEST_F(MySqlPrueba, AsesoresNumeroDeEmpleadoUnico) {

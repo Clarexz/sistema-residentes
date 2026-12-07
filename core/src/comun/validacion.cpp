@@ -48,9 +48,6 @@ std::string validarAlumno(const Alumno& a) {
 
 std::string validarAsesor(const Asesor& a) {
     if (vacio(a.nombre)) return "Escribe el nombre del asesor.";
-    if (a.tipo == TipoAsesor::Interno && vacio(a.numEmpleado)) {
-        return "Escribe el número de empleado del asesor interno.";
-    }
     if (a.tipo == TipoAsesor::Externo && vacio(a.departamento)) {
         return "Escribe la empresa del asesor externo.";
     }
