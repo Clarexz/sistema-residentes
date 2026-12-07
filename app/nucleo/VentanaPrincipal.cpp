@@ -97,7 +97,8 @@ VentanaPrincipal::VentanaPrincipal(Contexto ctx, QWidget* parent)
     statusBar()->hide();
 
     actualizarContadores();
-    ir(Pantalla::Inicio);
+    // El alumno no tiene tablero de coordinación: entra directo a su expediente.
+    ir(ctx_.sesion.rol == sr::Rol::Alumno ? Pantalla::Seguimiento : Pantalla::Inicio);
 }
 
 void VentanaPrincipal::agregar(Pantalla p, PantallaBase* w) {
@@ -266,8 +267,9 @@ QWidget* VentanaPrincipal::armarSidebar() {
     };
     using A = sr::Accion;
     seccion("TRABAJO DIARIO",
-            {{Pantalla::Inicio, "Inicio", "house", true},
-             {Pantalla::Seguimiento, "Seguimiento", "file-check", ctx_.puede(A::VerDocumentos)},
+            {{Pantalla::Inicio, "Inicio", "house", ctx_.sesion.rol != sr::Rol::Alumno},
+             {Pantalla::Seguimiento, ctx_.sesion.rol == sr::Rol::Alumno ? "Mi residencia" : "Seguimiento", "file-check",
+              ctx_.puede(A::VerDocumentos)},
              {Pantalla::Fechas, "Fechas", "calendar", ctx_.sesion.rol != sr::Rol::Alumno}});
     seccion("CATÁLOGOS",
             {{Pantalla::Estudiantes, "Estudiantes", "users", ctx_.puede(A::VerAlumnos)},

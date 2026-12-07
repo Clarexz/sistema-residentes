@@ -81,9 +81,12 @@ void PantallaInicio::recargar() {
         }
     }
 
+    // El asesor lee los documentos pero no los aprueba: eso le toca a la coordinación.
+    const bool revisa = ctx_->puede(sr::Accion::RevisarDocumentos);
     QStringList partes;
     if (p.documentosPorRevisar > 0)
-        partes << "<b>" + conv::plural(p.documentosPorRevisar, "documento", "documentos") + "</b> esperando tu revisión";
+        partes << "<b>" + conv::plural(p.documentosPorRevisar, "documento", "documentos") +
+                      (revisa ? "</b> esperando tu revisión" : "</b> de tus residentes por revisar");
     if (p.evaluacionesProximas > 0)
         partes << "<b>" + conv::plural(p.evaluacionesProximas, "evaluación", "evaluaciones") + "</b> por cerrar esta semana";
     resumen_->setText(partes.isEmpty() ? QStringLiteral("No tienes pendientes urgentes. Todo va al día.")
@@ -106,14 +109,14 @@ void PantallaInicio::recargar() {
     };
     tareas->addWidget(tarjetaTarea("file-text", p.documentosPorRevisar ? "aviso" : "", p.documentosPorRevisar,
                                    p.documentosPorRevisar == 1 ? "documento" : "documentos",
-                                   "Esperan que los revises y apruebes",
+                                   revisa ? "Esperan que los revises y apruebes" : "Entregados, en revisión de coordinación",
                                    masDe5 ? conv::plural(masDe5, "residente espera", "residentes esperan") + " más de 5 días"
                                           : "Nadie espera más de 5 días",
-                                   "Revisar", ir(EstadoSeguimiento::PorRevisar)),
+                                   revisa ? "Revisar" : "Ver", ir(EstadoSeguimiento::PorRevisar)),
                       0, 0);
     tareas->addWidget(tarjetaTarea("triangle-alert", p.atrasados ? "error" : "", p.atrasados,
                                    "residentes", "Van atrasados con sus entregas",
-                                   p.atrasados ? "Contáctalos esta semana" : "Nadie va atrasado",
+                                   p.atrasados ? (revisa ? "Contáctalos esta semana" : "Recuérdales sus entregas") : "Nadie va atrasado",
                                    "Ver quiénes", ir(EstadoSeguimiento::Todos, true)),
                       0, 1);
     tareas->addWidget(tarjetaTarea("square-check-big", "", p.evaluacionesProximas, "evaluaciones",
@@ -211,7 +214,7 @@ QWidget* PantallaInicio::avance(const std::vector<sr::AvanceMes>& meses) {
         tot->addWidget(w);
     };
     total(ok, "Al corriente", kAcento);
-    total(rev, "Esperan tu revisión", kAviso);
+    total(rev, ctx_->puede(sr::Accion::RevisarDocumentos) ? "Esperan tu revisión" : "En revisión", kAviso);
     total(atr, "Atrasados", kError);
     tot->addStretch(1);
     t->cuerpo()->addLayout(tot);

@@ -39,10 +39,82 @@ int diasEntre(const std::string& a, const std::string& b) {
     return static_cast<int>((aDias(b) - aDias(a)).count());
 }
 
+namespace {
+
+std::string enDias(int n) { return std::to_string(n) + (n == 1 ? " día" : " días"); }
+
+// Lo que le toca al alumno con su propia residencia, en este orden: corregir lo que le
+// regresaron, entregar lo vencido, esperar la revisión de lo entregado y preparar lo próximo.
+SiguientePaso pasoDelAlumno(const Entrada& e) {
+    SiguientePaso p;
+    const bool sube = sr::permitido(e.sesion.rol, sr::Accion::SubirDocumentos);
+    for (const auto& x : e.entregas) {
+        if (x.estado != sr::EstadoDoc::ConCorrecciones) continue;
+        p.titulo = "Corrige tu " + nombreFormato(e, x.tipoDocumentoId);
+        p.texto = "La coordinación te pidió cambios. En el historial del documento está qué debes "
+                  "corregir; cuando lo tengas, sube la nueva versión.";
+        p.entregaId = x.id;
+        p.tipoDocumentoId = x.tipoDocumentoId;
+        if (sube) p.acciones = {Accion::Subir, Accion::AbrirArchivo};
+        return p;
+    }
+    auto entregado = [&](int64_t tipoId) {
+        return std::any_of(e.entregas.begin(), e.entregas.end(), [&](const auto& x) { return x.tipoDocumentoId == tipoId; });
+    };
+    const sr::FechaActividad* proxima = nullptr;
+    for (const auto& f : e.fechas) {
+        if (f.tipoDocumentoId == 0 || entregado(f.tipoDocumentoId)) continue;
+        const auto* t = tipo(e, f.tipoDocumentoId);
+        if (!t || !t->obligatorio) continue;
+        if (diasEntre(f.fecha, e.hoy) > 0) {
+            p.titulo = "Entrega tu " + t->clave + " " + t->nombre;
+            p.texto = "La fecha límite fue hace " + enDias(diasEntre(f.fecha, e.hoy)) +
+                      ". Descárgalo de OpenKM, llénalo y súbelo aquí en cuanto lo tengas.";
+            p.tipoDocumentoId = f.tipoDocumentoId;
+            if (sube) p.acciones = {Accion::Subir};
+            return p;
+        }
+        if (!proxima || f.fecha < proxima->fecha) proxima = &f;
+    }
+    const sr::EntregaDocumento* espera = nullptr;
+    for (const auto& x : e.entregas) {
+        if (x.estado != sr::EstadoDoc::Entregado && x.estado != sr::EstadoDoc::EnRevision) continue;
+        if (!espera || x.fechaEntrega < espera->fechaEntrega) espera = &x;
+    }
+    if (espera) {
+        p.titulo = "Tu " + nombreFormato(e, espera->tipoDocumentoId) + " está en revisión";
+        p.texto = "La coordinación lo revisará y lo aprobará o te pedirá correcciones. No tienes que "
+                  "hacer nada por ahora.";
+        p.entregaId = espera->id;
+        p.tipoDocumentoId = espera->tipoDocumentoId;
+        p.acciones = {Accion::AbrirArchivo};
+        return p;
+    }
+    if (proxima) {
+        const auto* t = tipo(e, proxima->tipoDocumentoId);
+        const int faltan = diasEntre(e.hoy, proxima->fecha);
+        p.titulo = "Prepara tu " + t->clave + " " + t->nombre;
+        p.texto = "Vence " + (faltan == 0 ? std::string("hoy") : "en " + enDias(faltan)) +
+                  ". Descárgalo de OpenKM, llénalo y súbelo aquí.";
+        p.tipoDocumentoId = proxima->tipoDocumentoId;
+        if (sube) p.acciones = {Accion::Subir};
+        return p;
+    }
+    p.titulo = "Todo al día";
+    p.texto = "No tienes documentos pendientes por ahora.";
+    p.alDia = true;
+    return p;
+}
+
+}  // namespace
+
 SiguientePaso calcular(const Entrada& e) {
     SiguientePaso p;
     const auto rol = e.sesion.rol;
     const std::string& quien = e.nombreAlumno;
+
+    // 0. El alumno ve su propio expediente: los pasos le hablan a él, no a quien revisa.
+    if (rol == sr::Rol::Alumno) return pasoDelAlumno(e);
 
     // 1. Algo espera revisión (el más antiguo primero).
     if (sr::permitido(rol, sr::Accion::RevisarDocumentos)) {

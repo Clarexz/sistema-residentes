@@ -45,7 +45,10 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
     raiz->setContentsMargins(0, 0, 0, 0);
     raiz->setSpacing(18);
 
-    raiz->addWidget(ui::encabezado("Seguimiento", "Elige un residente para ver su expediente y lo que falta por hacer.",
+    const bool alumno = ctx_->sesion.rol == sr::Rol::Alumno;
+    raiz->addWidget(ui::encabezado(alumno ? "Mi residencia" : "Seguimiento",
+                                   alumno ? "Tu expediente: lo que ya entregaste, lo que falta y tus calificaciones."
+                                          : "Elige un residente para ver su expediente y lo que falta por hacer.",
                                    crearBuscador("Buscar por nombre o número de control"), this));
 
     // ---- Filtros (fijos)
@@ -90,7 +93,10 @@ PantallaSeguimiento::PantallaSeguimiento(Contexto* ctx, QWidget* padre) : Pantal
     asesor_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     asesor_->setMinimumContentsLength(8);
     filtros->addWidget(asesor_);
-    asesor_->setVisible(!ctx_->esAsesor());
+    asesor_->setVisible(!ctx_->esAsesor() && !alumno);
+    // El alumno solo tiene su residencia: no hay nada que filtrar.
+    carrera_->setVisible(!alumno);
+    tabs->setVisible(!alumno);
     connect(carrera_, &QComboBox::currentIndexChanged, this, [this] { seleccion_ = 0; cargarLista(); });
     connect(asesor_, &QComboBox::currentIndexChanged, this, [this] { seleccion_ = 0; cargarLista(); });
 
@@ -176,7 +182,8 @@ void PantallaSeguimiento::recargar() {
     if (primeraVez_) {
         // Por omisión: si hay algo por revisar, se abre ahí; si no, en Todos.
         auto r = ctx_->backend->panel->resumen(ctx_->sesion, ctx_->periodoStd());
-        estado_ = (r.ok && r.valor.porRevisar > 0) ? EstadoSeguimiento::PorRevisar : EstadoSeguimiento::Todos;
+        estado_ = (r.ok && r.valor.porRevisar > 0 && ctx_->sesion.rol != sr::Rol::Alumno) ? EstadoSeguimiento::PorRevisar
+                                                                                            : EstadoSeguimiento::Todos;
         primeraVez_ = false;
     }
     if (asesor_->count() == 1 && ctx_->puede(sr::Accion::VerAsesores)) {
@@ -450,7 +457,7 @@ QWidget* PantallaSeguimiento::armarPaso() {
                 break;
             }
             case paso::Accion::Subir: {
-                b = ui::boton("Subir nueva versión", "primGrande", {}, w);
+                b = ui::boton(p.entregaId ? "Subir nueva versión" : "Subir documento", "primGrande", {}, w);
                 const int64_t t = p.tipoDocumentoId;
                 connect(b, &QPushButton::clicked, this, [this, t] { subir(t); });
                 break;
