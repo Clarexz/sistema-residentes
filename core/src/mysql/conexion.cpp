@@ -70,6 +70,24 @@ Result<Vacio> errorDeBase(const sql::SQLException& e) {
     }
 }
 
+std::string revisarMigraciones(sql::Connection& con) {
+    int ultima = 0;
+    try {
+        std::unique_ptr<sql::Statement> st(con.createStatement());
+        std::unique_ptr<sql::ResultSet> rs(
+            st->executeQuery("SELECT COALESCE(MAX(numero), 0) FROM migracion"));
+        if (rs->next()) ultima = rs->getInt(1);
+    } catch (const sql::SQLException& e) {
+        if (e.getErrorCode() != 1146) throw;  // ER_NO_SUCH_TABLE: la base no está instalada
+    }
+    if (ultima >= kUltimaMigracion) return {};
+    return "La base de datos es de una versión anterior del sistema (tiene hasta la migración " +
+           std::to_string(ultima) + " y esta versión necesita la " +
+           std::to_string(kUltimaMigracion) +
+           "). Vuelve a correr el instalador o, en la carpeta del programa, «sr_base migrar --db "
+           "db» con la contraseña de root de MySQL.";
+}
+
 Result<Vacio> errorInterno() {
     return Result<Vacio>::error(codigo::kInterno, "Ocurrió un error inesperado. Intenta de nuevo.");
 }

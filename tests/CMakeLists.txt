@@ -26,6 +26,7 @@ if(SR_CON_MYSQL)
         test_mysql_escenarios.cpp
         test_mysql_evaluaciones.cpp
         test_mysql_instalacion.cpp
+        test_mysql_migraciones.cpp
         test_mysql_panel.cpp
         test_mysql_proyectos.cpp
         test_mysql_reportes.cpp

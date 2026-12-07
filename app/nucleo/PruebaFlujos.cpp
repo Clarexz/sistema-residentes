@@ -1020,15 +1020,62 @@ void pruebaPuntaAPunta(const std::function<std::shared_ptr<sr::Backend>()>& nuev
     const bool entraAsesora = entrar(be, "qa.punta", "Punta2027!", sasesora);
     comprobar("punta a punta: la cuenta de la asesora quedó ligada", entraAsesora && sasesora.asesorId != 0);
 
-    // 4. Propuesta del banco y asignación.
+    // 3b. Asesor externo de la empresa, con su cuenta, y otro sin cuenta. La pantalla no pide número
+    // de empleado ni de control a ninguno.
+    irA(*va, "Usuarios");
+    err = llenarPanel(*va, boton(va.get(), "Crear usuario"), {{0, "qa.externo"}, {1, "Ing. Externo Punta"}, {2, "3"}, {3, "Externo2027!"}},
+                      "Crear");
+    comprobar("punta a punta: cuenta del asesor externo", err.isEmpty(), err);
+    irA(*va, "Asesores");
+    err = llenarPanel(*va, boton(va.get(), "Registrar asesor"),
+                      {{0, "Ing. Externo Punta"}, {1, "e"}, {2, "Empresa QA"}, {3, "externo@empresa.example"}, {4, "899 123 4567"},
+                       {5, "qa.externo"}},
+                      "Registrar");
+    comprobar("punta a punta: se registra un asesor externo con su cuenta desde la pantalla", err.isEmpty(), err);
+    err = llenarPanel(*va, boton(va.get(), "Registrar asesor"), {{0, "Lic. Externa Sin Cuenta"}, {1, "e"}, {2, "Empresa QA"}},
+                      "Registrar");
+    comprobar("punta a punta: se registra un asesor externo sin cuenta", err.isEmpty(), err);
+    sr::Sesion sexterno;
+    const bool entraExterno = entrar(be, "qa.externo", "Externo2027!", sexterno);
+    comprobar("punta a punta: la cuenta del asesor externo quedó ligada", entraExterno && sexterno.asesorId != 0);
+
+    // 4. Propuesta del banco con sus dos asesores, y asignación.
     irA(*va, "Banco de proyectos");
+    bool soloExternos = false;
+    conPanel(va.get(), [&](Formulario* f) {
+        auto c = campos(f);
+        auto* cb = qobject_cast<QComboBox*>(c.value(6));
+        soloExternos = cb && cb->findText("Externo Punta", Qt::MatchContains) >= 0 &&
+                       cb->findText("Punta Asesora", Qt::MatchContains) < 0;
+        f->cerrar();
+    }, [&] { boton(va.get(), "Registrar proyecto")->click(); });
+    comprobar("punta a punta: el proyecto tiene campo de asesor externo y solo ofrece externos", soloExternos);
     err = llenarPanel(*va, boton(va.get(), "Registrar proyecto"),
-                      {{0, "QA-UI-01"}, {1, "Tablero QA por interfaz"}, {2, "Empresa QA"}, {4, tic}, {5, "Punta"}}, "Registrar");
+                      {{0, "QA-UI-01"}, {1, "Tablero QA por interfaz"}, {2, "Empresa QA"}, {4, tic}, {5, "Punta"}, {6, "Externo Punta"}},
+                      "Registrar");
     comprobar("punta a punta: se registra la propuesta", err.isEmpty(), err);
+    int64_t proyectoQa = 0;
+    sr::Filtro fq;
+    fq.texto = "QA-UI-01";
+    if (auto rp = be->proyectos->buscar(sa, fq, false); rp.ok && !rp.valor.elementos.empty()) {
+        const auto& p = rp.valor.elementos.front();
+        proyectoQa = p.id;
+        comprobar("punta a punta: el proyecto guarda sus dos asesores",
+                  p.asesorId != 0 && p.asesorExternoId == sexterno.asesorId && sexterno.asesorId != 0);
+    } else {
+        comprobar("punta a punta: el proyecto guarda sus dos asesores", false, "no se encontró el proyecto");
+    }
     filtrar(*va, "QA-UI-01");
     comprobar("punta a punta: la propuesta nueva sale Libre", hayTexto(va.get(), "Tablero QA por interfaz") && hayTexto(va.get(), "Libre"));
     err = llenarPanel(*va, boton(va.get(), "Asignar residente"), {{0, "23580101"}}, "Asignar");
     comprobar("punta a punta: se asigna la residente", err.isEmpty(), err);
+    {
+        auto rr = be->residencias->porAlumno(sa, "23580101");
+        const bool conAsesores = rr.ok && !rr.valor.empty() && rr.valor.front().proyectoId == proyectoQa &&
+                                 rr.valor.front().asesorInternoId == sasesora.asesorId &&
+                                 rr.valor.front().asesorExternoId == sexterno.asesorId;
+        comprobar("punta a punta: al asignar, la residencia lleva los asesores del proyecto", conAsesores);
+    }
     filtrar(*va, "QA-UI-01");
     comprobar("punta a punta: ya no sale en Propuestas libres", !hayTexto(va.get(), "Tablero QA por interfaz"));
     va.reset();
@@ -1092,6 +1139,14 @@ void pruebaPuntaAPunta(const std::function<std::shared_ptr<sr::Backend>()>& nuev
     const auto suyas = residencias(be, sasesora, sr::EstadoSeguimiento::Todos);
     comprobar("punta a punta: la asesora ve a su residente y solo a ella",
               suyas.size() == 1 && suyas.front().residenciaId == rid, QString::number(suyas.size()));
+    vas.reset();
+
+    // 8. El asesor externo entra y ve a la misma residente.
+    auto vex = ventanaDe(be, "qa.externo", "Externo2027!", &sexterno);
+    if (!vex) return comprobar("punta a punta: abrir sesión como el asesor externo", false);
+    const auto deExterno = residencias(be, sexterno, sr::EstadoSeguimiento::Todos);
+    comprobar("punta a punta: el asesor externo ve a su residente y solo a ella",
+              deExterno.size() == 1 && deExterno.front().residenciaId == rid, QString::number(deExterno.size()));
 }
 
 // ---- Listas largas ----

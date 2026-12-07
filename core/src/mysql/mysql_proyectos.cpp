@@ -10,7 +10,8 @@ using namespace sr::comun;
 namespace {
 
 constexpr const char* kColumnas =
-    "id, clave, titulo, objetivo, empresa, carrera_requerida, periodo, asesor_id, en_banco";
+    "id, clave, titulo, objetivo, empresa, carrera_requerida, periodo, asesor_id, en_banco, "
+    "asesor_externo_id";
 
 Proyecto leerProyecto(sql::ResultSet& rs) {
     Proyecto p;
@@ -23,6 +24,7 @@ Proyecto leerProyecto(sql::ResultSet& rs) {
     p.periodo = texto(rs, "periodo");
     p.asesorId = id(rs, "asesor_id");
     p.enBanco = rs.getBoolean("en_banco");
+    p.asesorExternoId = id(rs, "asesor_externo_id");
     return p;
 }
 
@@ -35,6 +37,7 @@ void ponerDatos(sql::PreparedStatement& ps, const Proyecto& p) {
     ps.setString(6, p.periodo);
     idONulo(ps, 7, p.asesorId);
     ps.setBoolean(8, p.enBanco);
+    idONulo(ps, 9, p.asesorExternoId);
 }
 
 bool existe(Conexion& c, const char* consulta, int64_t id) {
@@ -42,6 +45,14 @@ bool existe(Conexion& c, const char* consulta, int64_t id) {
     ps->setInt64(1, id);
     std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
     return rs->next();
+}
+
+// Tipo del asesor ("interno"/"externo"), o vacío si no existe.
+std::string tipoAsesor(Conexion& c, int64_t asesorId) {
+    auto ps = c.preparar("SELECT tipo FROM asesor WHERE id = ?");
+    ps->setInt64(1, asesorId);
+    std::unique_ptr<sql::ResultSet> rs(ps->executeQuery());
+    return rs->next() ? texto(*rs, "tipo") : std::string();
 }
 
 }  // namespace
@@ -101,8 +112,15 @@ Result<int64_t> MySqlProyectos::guardar(const Sesion& s, const Proyecto& entrada
     if (auto m = validarProyecto(p); !m.empty()) return datosInvalidos<int64_t>(m);
 
     return protegido<int64_t>([&]() -> Result<int64_t> {
-        if (p.asesorId != 0 && !existe(*c_, "SELECT 1 FROM asesor WHERE id = ?", p.asesorId)) {
-            return noEncontrado<int64_t>("El asesor seleccionado no existe.");
+        if (p.asesorId != 0) {
+            const std::string t = tipoAsesor(*c_, p.asesorId);
+            if (t.empty()) return noEncontrado<int64_t>("El asesor seleccionado no existe.");
+            if (t != "interno") return datosInvalidos<int64_t>(kProyectoInternoEsExterno);
+        }
+        if (p.asesorExternoId != 0) {
+            const std::string t = tipoAsesor(*c_, p.asesorExternoId);
+            if (t.empty()) return noEncontrado<int64_t>("El asesor externo no existe.");
+            if (t != "externo") return datosInvalidos<int64_t>(kProyectoExternoEsInterno);
         }
         auto dup = c_->preparar("SELECT 1 FROM proyecto WHERE clave = ? AND id <> ?");
         dup->setString(1, p.clave);
@@ -116,7 +134,7 @@ Result<int64_t> MySqlProyectos::guardar(const Sesion& s, const Proyecto& entrada
         if (p.id == 0) {
             auto ps = c_->preparar(
                 "INSERT INTO proyecto (clave, titulo, objetivo, empresa, carrera_requerida, "
-                "periodo, asesor_id, en_banco) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                "periodo, asesor_id, en_banco, asesor_externo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             ponerDatos(*ps, p);
             ps->executeUpdate();
             return Result<int64_t>::exito(c_->ultimoId());
@@ -127,9 +145,10 @@ Result<int64_t> MySqlProyectos::guardar(const Sesion& s, const Proyecto& entrada
         }
         auto ps = c_->preparar(
             "UPDATE proyecto SET clave = ?, titulo = ?, objetivo = ?, empresa = ?, "
-            "carrera_requerida = ?, periodo = ?, asesor_id = ?, en_banco = ? WHERE id = ?");
+            "carrera_requerida = ?, periodo = ?, asesor_id = ?, en_banco = ?, asesor_externo_id = ? "
+            "WHERE id = ?");
         ponerDatos(*ps, p);
-        ps->setInt64(9, p.id);
+        ps->setInt64(10, p.id);
         ps->executeUpdate();
         return Result<int64_t>::exito(p.id);
     });

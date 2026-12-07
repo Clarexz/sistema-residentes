@@ -84,10 +84,13 @@ TEST_F(MySqlReportesPrueba, ProyectosConResidentesYBanco) {
     auto t = generar(TipoReporte::Proyectos);
     ASSERT_EQ(t.filas.size(), 2u);
     EXPECT_EQ(t.filas[0][0], "BP-07");
-    EXPECT_EQ(t.filas[0][5], "Sí");
-    EXPECT_EQ(t.filas[0][6], "0");
+    EXPECT_EQ(t.columnas[4], "Asesor interno");
+    EXPECT_EQ(t.columnas[5], "Asesor externo");
+    EXPECT_EQ(t.filas[0][5], "") << "sin asesor externo";
+    EXPECT_EQ(t.filas[0][6], "Sí");
+    EXPECT_EQ(t.filas[0][7], "0");
     EXPECT_EQ(t.filas[1][4], "Laura Garza");
-    EXPECT_EQ(t.filas[1][6], "2");
+    EXPECT_EQ(t.filas[1][7], "2");
 }
 
 TEST_F(MySqlReportesPrueba, DocumentosConEstadoLegible) {

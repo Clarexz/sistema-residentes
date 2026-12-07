@@ -61,13 +61,13 @@ SET @jorge = (SELECT id FROM asesor WHERE num_empleado = '1187');
 SET @roberto = (SELECT id FROM asesor WHERE nombre = 'Ing. Roberto Salinas Peña');
 SET @patricia = (SELECT id FROM asesor WHERE nombre = 'Lic. Patricia Ramos Leal');
 
-INSERT INTO proyecto (clave, titulo, objetivo, empresa, carrera_requerida, periodo, asesor_id, en_banco) VALUES
-    ('TIC-2026-01', 'Sistema de control de inventario con código de barras', 'Reducir las diferencias de inventario del almacén de refacciones.', 'Soluciones Digitales del Golfo', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', @laura, 0),
-    ('IND-2026-01', 'Reducción del tiempo de cambio de modelo con SMED', 'Bajar el tiempo de cambio de modelo de la línea 3 en un 30 %.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería Industrial', 'AGO-DIC 2026', @jorge, 0),
-    ('TIC-2026-02', 'Tablero de indicadores de producción', 'Mostrar en tiempo real la eficiencia de cada línea.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', @laura, 0),
-    ('BP-2026-07', 'Aplicación móvil para reportes de mantenimiento', 'Registrar fallas de maquinaria desde el piso de producción.', 'Soluciones Digitales del Golfo', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', NULL, 1),
-    ('BP-2026-08', 'Balanceo de la línea de ensamble final', 'Equilibrar las cargas de trabajo entre estaciones.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería Industrial', 'AGO-DIC 2026', @jorge, 1)
-AS nuevo ON DUPLICATE KEY UPDATE titulo = nuevo.titulo;
+INSERT INTO proyecto (clave, titulo, objetivo, empresa, carrera_requerida, periodo, asesor_id, en_banco, asesor_externo_id) VALUES
+    ('TIC-2026-01', 'Sistema de control de inventario con código de barras', 'Reducir las diferencias de inventario del almacén de refacciones.', 'Soluciones Digitales del Golfo', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', @laura, 0, @patricia),
+    ('IND-2026-01', 'Reducción del tiempo de cambio de modelo con SMED', 'Bajar el tiempo de cambio de modelo de la línea 3 en un 30 %.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería Industrial', 'AGO-DIC 2026', @jorge, 0, @roberto),
+    ('TIC-2026-02', 'Tablero de indicadores de producción', 'Mostrar en tiempo real la eficiencia de cada línea.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', @laura, 0, NULL),
+    ('BP-2026-07', 'Aplicación móvil para reportes de mantenimiento', 'Registrar fallas de maquinaria desde el piso de producción.', 'Soluciones Digitales del Golfo', 'Ingeniería en Tecnologías de la Información y Comunicaciones', 'AGO-DIC 2026', NULL, 1, NULL),
+    ('BP-2026-08', 'Balanceo de la línea de ensamble final', 'Equilibrar las cargas de trabajo entre estaciones.', 'Manufacturas del Norte S.A. de C.V.', 'Ingeniería Industrial', 'AGO-DIC 2026', @jorge, 1, NULL)
+AS nuevo ON DUPLICATE KEY UPDATE titulo = nuevo.titulo, asesor_externo_id = nuevo.asesor_externo_id;
 
 INSERT INTO residencia (matricula, proyecto_id, asesor_interno_id, asesor_externo_id, periodo, etapa_actual)
 SELECT r.matricula, p.id, r.interno, r.externo, 'AGO-DIC 2026', r.etapa
