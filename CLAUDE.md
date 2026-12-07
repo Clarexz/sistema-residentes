@@ -65,6 +65,8 @@ Si algo falla, abre un issue con la salida completa del paso que falló.
 - Banco de proyectos: `enBanco` = propuesta libre. Al guardar una residencia, su proyecto sale del
   banco (`enBanco = false`, "En curso"); un proyecto puede tener varios residentes y los demás se le
   agregan desde "Todos los proyectos". La migración 003 arregla los proyectos asignados antes de v1.0.2.
+- Asesores: el número de empleado es opcional también para los internos (la pantalla no lo pide;
+  la migración 004 quita el CHECK). Sigue siendo único cuando se captura.
 - Cuentas de alumno: el nombre de usuario es su número de control y debe existir en Estudiantes
   (`usuarios->guardar` lo exige), porque su residencia se encuentra con `Sesion::usuario == matricula`.
 - Usuarios de prueba (uno por rol): `admin`/`admin2026`, `coordinacion`/`coord2026`,
